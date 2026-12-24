@@ -1,6 +1,6 @@
 <div align="center">
 
-# ✓ RefReady
+<img src="public/logo.png" alt="RefReady" width="320">
 
 ### References, ready before they ask.
 
