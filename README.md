@@ -80,7 +80,7 @@ Sign in at `/login` as `jordan.ellis@example.com`. With no Postmark token set, t
 | `POSTMARK_SERVER_TOKEN` | — | Postmark token; blank = console email fallback (dev) |
 | `POSTMARK_FROM_EMAIL` | — | From header for transactional email |
 | `POSTMARK_WEBHOOK_SECRET` | — | Shared secret checked on the bounce webhook |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | — | Reserved for Google OAuth — not wired up yet |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | — | Google sign-in OAuth client; redirect URI `<APP_URL>/api/auth/google/callback`. Button disabled until set |
 | `ALLOW_DEV_MAGIC_LINK` | — | `true` reveals magic links outside production. Never in prod |
 
 Secrets live in environment variables only; `.env` is gitignored.
@@ -127,9 +127,9 @@ Candidates use single-use magic links and httpOnly session cookies; referees and
 
 **Working today:** everything under Features, plus the Postmark adapter, bounce handling, rate limiting, unit tests, and CI.
 
-**Not yet built, stated plainly:** Google OAuth (magic link is the supported path), automatic reminder scheduling (nudges are manual), SMS, calendar invites (.ics), payments (free while in beta by design), and identity verification. "RefReady" is a working name pending domain/trademark checks.
+**Google sign-in is implemented** (authorization-code flow, verified email required) and activates when `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` are set; until then the login page says so plainly and magic link works. **Not yet built, stated plainly:** automatic reminder scheduling (nudges are manual), SMS, calendar invites (.ics), payments (free while in beta by design), and identity verification. "RefReady" is a working name pending domain/trademark checks.
 
-Roadmap: reminder scheduling with quiet hours · Google OAuth · SMS nudges · calendar invites · work-email domain signals with honest labelling · French localization.
+Roadmap: reminder scheduling with quiet hours · SMS nudges · calendar invites · work-email domain signals with honest labelling · French localization.
 
 ## Contributing
 
