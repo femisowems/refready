@@ -20,7 +20,7 @@ export function Shell({ children, nav }: { children: React.ReactNode; nav?: Reac
     <header className="flex flex-wrap items-center justify-between gap-3 py-5"><Logo />{nav}</header>
     <main className="pb-20">{children}</main>
     <footer className="border-t border-tint py-8 text-sm text-muted dark:border-[#12333F]">
-      RefReady — free while in beta. Not a background check. Consent-first, expiring links, no referee accounts. Built by StarterDev.
+      RefReady — free while in beta. Not a background check. Consent-first, expiring links, no referee accounts. Built by StarterDev. <Link className="font-semibold text-teal underline" href="/privacy">Privacy</Link> · <Link className="font-semibold text-teal underline" href="/terms">Terms</Link>
     </footer></div>);
 }
 export function AppNav() {
