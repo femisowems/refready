@@ -41,9 +41,9 @@ export default function Landing() {
           ["Employer asks the candidate", "People Ops sends one link; the candidate shares a ready bench or adds referees in about two minutes.", "/employer/new"],
           ["People Ops sends on behalf", "Employer-initiated, with candidate consent first and shared live status for both sides.", "/people-ops/new"],
           ["Ask a previous employer", "Request a shareable reference plus private feedback only you can see.", "/self-request/new"]].map(([t, d, href], idx) => (
-          <li key={t} className="card"><p className="font-head text-3xl font-extrabold text-teal">{idx + 1}</p>
-            <h3 className="mt-2 text-lg font-bold">{t}</h3><p className="mt-1 text-muted">{d}</p>
-            <Link href={href} className="mt-3 inline-block font-semibold text-teal underline">Start →</Link></li>))}
+          <li key={t} className="card flex h-full flex-col border border-transparent transition hover:border-mint hover:shadow-[0_8px_28px_rgba(8,63,79,0.14)]"><p className="font-head text-3xl font-extrabold text-teal">{idx + 1}</p>
+            <h3 className="mt-2 text-lg font-bold">{t}</h3><p className="mb-5 mt-1 text-muted">{d}</p>
+            <Link href={href} aria-label={`Start: ${t}`} className="btn group mt-auto self-start !px-6 shadow-[0_4px_14px_rgba(14,116,144,0.35)] transition hover:shadow-[0_6px_18px_rgba(14,116,144,0.45)] focus-visible:ring-offset-2">Start <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span></Link></li>))}
       </ol>
     </section>
 
