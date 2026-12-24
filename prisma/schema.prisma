@@ -1,0 +1,216 @@
+// RefReady data model. Status/kind fields are strings (validated in
+// lib/domain.ts) so the schema stays portable and migrations stay simple.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  name      String?
+  headline  String?
+  timezone  String    @default("America/Toronto")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  sessions  Session[]
+  packets   Packet[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Generic hashed capability token: magic links, referee invites, packet
+// shares, employer-request links. Raw token is only ever in the URL/email.
+model CapabilityToken {
+  id               String    @id @default(cuid())
+  purpose          String // magic_link | referee_invite | packet_share | employer_candidate | employer_progress | people_ops_consent
+  tokenHash        String    @unique
+  email            String?
+  userId           String?
+  packetId         String?
+  refereeId        String?
+  shareLinkId      String?
+  employerRequestId String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  usedAt           DateTime?
+  createdAt        DateTime  @default(now())
+  packet           Packet?   @relation(fields: [packetId], references: [id], onDelete: Cascade)
+  referee          Referee?  @relation(fields: [refereeId], references: [id], onDelete: Cascade)
+  shareLink        ShareLink? @relation(fields: [shareLinkId], references: [id], onDelete: Cascade)
+  employerRequest  EmployerRequest? @relation(fields: [employerRequestId], references: [id], onDelete: Cascade)
+
+  @@index([purpose])
+}
+
+model Packet {
+  id            String    @id @default(cuid())
+  ownerId       String
+  kind          String    @default("candidate") // candidate | self_request | employer_request | people_ops
+  employerName  String
+  roleTitle     String
+  deadline      DateTime?
+  requiredCount Int       @default(2)
+  note          String?
+  status        String    @default("collecting") // collecting | ready | shared | archived
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  owner         User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  referees      Referee[]
+  shareLinks    ShareLink[]
+  tokens        CapabilityToken[]
+  employerRequest EmployerRequest?
+  activities    Activity[]
+}
+
+model Referee {
+  id            String    @id @default(cuid())
+  packetId      String
+  name          String
+  email         String
+  phone         String?
+  title         String?
+  company       String?
+  relationship  String?
+  workedFrom    String?
+  workedTo      String?
+  slot          String    @default("primary") // primary | backup | archived
+  status        String    @default("invited") // invited | opened | quiet | bounced | declined | consented | completed
+  personalNote  String?
+  strengths     String? // JSON array string
+  inviteSentAt  DateTime?
+  openedAt      DateTime?
+  lastNudgeAt   DateTime?
+  nudgeCount    Int       @default(0)
+  declineReason String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  packet        Packet    @relation(fields: [packetId], references: [id], onDelete: Cascade)
+  response      Response?
+  consents      Consent[]
+  bookings      Booking[]
+  tokens        CapabilityToken[]
+  emailEvents   EmailEvent[]
+
+  @@index([packetId])
+}
+
+model Response {
+  id               String   @id @default(cuid())
+  refereeId        String   @unique
+  style            String   @default("quick") // quick | written
+  answers          String   @default("{}") // JSON object string
+  confirmedName    String?
+  confirmedTitle   String?
+  confirmedCompany String?
+  confirmedEmail   String?
+  confirmedPhone   String?
+  preferredContact String?
+  timezone         String?
+  availability     String?
+  writtenStatement String?
+  shareStatement   Boolean  @default(false)
+  // Private feedback for the candidate only (self-request flow). Never shown
+  // in an employer packet unless sharePrivateFeedback is explicitly true.
+  privateFeedback  String?
+  sharePrivateFeedback Boolean @default(false)
+  wouldWorkAgain   String?
+  signatureName    String?
+  submittedAt      DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  referee          Referee  @relation(fields: [refereeId], references: [id], onDelete: Cascade)
+}
+
+model Consent {
+  id           String    @id @default(cuid())
+  refereeId    String
+  scope        String // be_reference | share_contact | employer_contact | keep_on_bench | share_private_feedback
+  employerName String
+  roleTitle    String?
+  granted      Boolean
+  grantedAt    DateTime  @default(now())
+  revokedAt    DateTime?
+  expiresAt    DateTime?
+  referee      Referee   @relation(fields: [refereeId], references: [id], onDelete: Cascade)
+
+  @@index([refereeId])
+}
+
+model ShareLink {
+  id            String    @id @default(cuid())
+  packetId      String
+  recipientName String?
+  recipientEmail String?
+  showBackup    Boolean   @default(false)
+  viewCount     Int       @default(0)
+  lastViewedAt  DateTime?
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  createdAt     DateTime  @default(now())
+  packet        Packet    @relation(fields: [packetId], references: [id], onDelete: Cascade)
+  tokens        CapabilityToken[]
+}
+
+model EmployerRequest {
+  id             String    @id @default(cuid())
+  kind           String    @default("employer_asks") // employer_asks | people_ops
+  employerName   String
+  employerEmail  String
+  candidateName  String
+  candidateEmail String
+  roleTitle      String
+  requiredCount  Int       @default(2)
+  deadline       DateTime?
+  note           String?
+  status         String    @default("sent") // sent | candidate_consented | collecting | ready | delivered | expired
+  candidateConsentedAt DateTime?
+  packetId       String?   @unique
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  packet         Packet?   @relation(fields: [packetId], references: [id], onDelete: SetNull)
+  tokens         CapabilityToken[]
+}
+
+model Booking {
+  id         String   @id @default(cuid())
+  refereeId  String
+  kind       String // fill_together | employer_call
+  startsAt   DateTime
+  timezone   String
+  durationMin Int     @default(15)
+  status     String   @default("booked") // booked | cancelled | completed | no_show
+  createdAt  DateTime @default(now())
+  referee    Referee  @relation(fields: [refereeId], references: [id], onDelete: Cascade)
+}
+
+model EmailEvent {
+  id         String   @id @default(cuid())
+  refereeId  String?
+  toEmail    String
+  template   String
+  provider   String   @default("console") // console | postmark
+  status     String   @default("sent") // sent | bounced | complained | failed
+  detail     String?
+  createdAt  DateTime @default(now())
+  referee    Referee? @relation(fields: [refereeId], references: [id], onDelete: SetNull)
+}
+
+model Activity {
+  id        String   @id @default(cuid())
+  packetId  String
+  message   String
+  createdAt DateTime @default(now())
+  packet    Packet   @relation(fields: [packetId], references: [id], onDelete: Cascade)
+}

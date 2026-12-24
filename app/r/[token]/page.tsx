@@ -1,0 +1,148 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import { useParams } from "next/navigation";
+import { Shell } from "@/components/ui";
+import { QUICK_QUESTIONS, WRITTEN_QUESTIONS } from "@/lib/questions";
+import RefereeChoices from "@/components/RefereeChoices";
+
+type Data = { candidate: string; employer: string; role: string; kind: string;
+  referee: { name: string; email: string; title?: string; company?: string; status: string };
+  response?: Record<string, unknown> | null };
+export default function RefereePage() {
+  const { token } = useParams<{ token: string }>();
+  const [data, setData] = useState<Data | null>(null);
+  const [state, setState] = useState<"loading" | "invalid" | "expired" | "choose" | "form" | "book" | "done" | "declined">("loading");
+  const [style, setStyle] = useState<"quick" | "written">("quick");
+  const [answers, setAnswers] = useState<Record<string, unknown>>({});
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const [consents, setConsents] = useState<Record<string, boolean>>({});
+  const [shareStatement, setShareStatement] = useState(false);
+  const [sharePrivate, setSharePrivate] = useState(false);
+  const [bookingKind, setBookingKind] = useState<"fill_together" | "employer_call">("fill_together");
+  const [slot, setSlot] = useState("");
+  const [msg, setMsg] = useState("");
+  const tz = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, []);
+
+  useEffect(() => { fetch(`/api/referee/${token}`).then(async (r) => {
+    if (r.status === 410) return setState("expired");
+    if (!r.ok) return setState("invalid");
+    const d = await r.json(); setData(d);
+    setFields({ confirmedName: d.referee.name ?? "", confirmedEmail: d.referee.email ?? "",
+      confirmedTitle: d.referee.title ?? "", confirmedCompany: d.referee.company ?? "" });
+    if (d.response?.answers) { try { setAnswers(JSON.parse(String(d.response.answers))); } catch {} }
+    setState(d.referee.status === "declined" ? "declined" : d.referee.status === "completed" ? "done" : "choose");
+  }); }, [token]);
+
+  async function post(body: Record<string, unknown>) {
+    const r = await fetch(`/api/referee/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { setMsg(d.error ?? "Something went wrong."); return false; }
+    setMsg(""); return true;
+  }
+  const payload = () => ({ style, answers, ...fields, timezone: tz, shareStatement, sharePrivateFeedback: sharePrivate, consents });
+  async function autosave(nextAnswers = answers, nextFields = fields) {
+    await post({ action: "autosave", style, answers: nextAnswers, ...nextFields, timezone: tz });
+  }
+  if (state === "loading") return <Shell><p className="mt-10 text-muted">Loading your reference link…</p></Shell>;
+  if (state === "invalid") return <Shell><section className="card mx-auto mt-10 max-w-lg text-center"><h1 className="text-2xl font-bold">This link isn&apos;t valid</h1><p className="mt-2 text-muted">Check the link from your email, or ask the candidate to resend it.</p></section></Shell>;
+  if (state === "expired") return <Shell><section className="card mx-auto mt-10 max-w-lg text-center"><h1 className="text-2xl font-bold">This link has expired</h1><p className="mt-2 text-muted">Ask the candidate for a fresh link — it takes them one tap.</p></section></Shell>;
+  if (!data) return null;
+  if (state === "declined") return <Shell><section className="card mx-auto mt-10 max-w-lg text-center"><h1 className="text-2xl font-bold">Thanks for letting them know</h1><p className="mt-2 text-muted">{data.candidate} has been notified and can activate a backup. No hard feelings.</p></section></Shell>;
+  if (state === "done") return <Shell><section className="card mx-auto mt-10 max-w-lg text-center"><h1 className="text-2xl font-bold">You&apos;re all set — thank you</h1><p className="mt-2 text-muted">Your reference for {data.candidate} is complete. {data.employer} only sees what you consented to share, through an expiring link. You can withdraw consent by contacting {data.candidate}.</p></section></Shell>;
+
+  const slots = [1, 2, 3].flatMap((d) => [10, 14].map((h) => { const dt = new Date(); dt.setDate(dt.getDate() + d); dt.setHours(h, 0, 0, 0); return dt; }));
+  return (<Shell><section className="mx-auto mt-6 max-w-4xl">
+    <p className="pill">No account · about 5 minutes</p>
+    <h1 className="mt-3 text-3xl font-bold">{data.candidate} asked you to be a reference</h1>
+    <p className="mt-2 text-muted">For {data.role} at {data.employer}. You choose what contact details to share, with whom, and for how long. {data.candidate} sees your submission; {data.employer} only sees what you consent to share.</p>
+    {msg && <p role="alert" className="card mt-4 !bg-red-50 text-red-700">{msg}</p>}
+
+    {state === "choose" && (<div className="mt-6">
+      <RefereeChoices onChoose={(key) => {
+        if (key === "solo") setState("form");
+        else { setBookingKind(key === "together" ? "fill_together" : "employer_call"); setState("book"); }
+      }} />
+      <button className="btn-secondary mt-5" onClick={async () => { if (await post({ action: "decline" })) setState("declined"); }}>I can&apos;t do this</button>
+    </div>)}
+
+    {state === "book" && (<div className="card mt-6 space-y-4">
+      <h2 className="text-xl font-bold">{bookingKind === "fill_together" ? "Book a fill-it-together call" : "Book the employer call"}</h2>
+      <p className="text-sm text-muted">Times shown in your timezone ({tz}). About 15 minutes.</p>
+      <div className="grid gap-2 sm:grid-cols-2">{slots.map((dt) => (
+        <button key={dt.toISOString()} type="button" onClick={() => setSlot(dt.toISOString())}
+          className={`rounded-xl px-4 py-3 text-left font-semibold min-h-[44px] ${slot === dt.toISOString() ? "bg-teal text-white" : "bg-tint text-teal-deep dark:bg-[#12333F] dark:text-white"}`}>
+          {dt.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</button>))}</div>
+      <div className="flex gap-2"><button className="btn" disabled={!slot} onClick={async () => {
+        if (await post({ action: "book", bookingKind, startsAt: slot, timezone: tz })) setState("done"); }}>Confirm booking</button>
+      <button className="btn-secondary" onClick={() => setState("choose")}>Back</button></div>
+    </div>)}
+
+    {state === "form" && (<form className="mt-6 space-y-6" onSubmit={async (e) => { e.preventDefault();
+        if (await post({ action: "submit", ...payload() })) setState("done"); }}>
+      <section className="card space-y-4"><h2 className="text-xl font-bold">Your details, exactly as {data.employer} should list them</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {[["confirmedName","Full name"],["confirmedTitle","Current title"],["confirmedCompany","Company"],["confirmedEmail","Best email"],["confirmedPhone","Best phone"],["availability","Availability (days/times)"]].map(([k, label]) => (
+            <div key={k}><label className="label" htmlFor={k}>{label}</label>
+            <input id={k} className="input" value={fields[k] ?? ""} required={k === "confirmedName" || k === "confirmedEmail"}
+              onChange={(e) => { const f = { ...fields, [k]: e.target.value }; setFields(f); }} onBlur={() => autosave()} /></div>))}
+        </div>
+        <div><label className="label" htmlFor="preferredContact">Preferred contact</label>
+        <select id="preferredContact" className="input" value={fields.preferredContact ?? "phone"}
+          onChange={(e) => setFields({ ...fields, preferredContact: e.target.value })}>
+          <option value="phone">Phone first</option><option value="email">Email first</option></select></div>
+      </section>
+
+      <section className="card space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl font-bold">Your reference</h2>
+        <div className="flex gap-2" role="group" aria-label="Form style">
+          <button type="button" onClick={() => setStyle("quick")} className={style === "quick" ? "btn !py-2" : "btn-secondary !py-2"}>Quick taps</button>
+          <button type="button" onClick={() => setStyle("written")} className={style === "written" ? "btn !py-2" : "btn-secondary !py-2"}>Short &amp; written</button>
+        </div></div>
+        <p className="text-sm text-muted">Both take about 5 minutes and produce the same packet. Switching keeps your answers. Autosaves as you go.</p>
+        {style === "quick" ? QUICK_QUESTIONS.map((q) => (
+          <div key={q.id}><p className="label">{q.q}</p>
+            {"options" in q && q.options ? <div className="flex flex-wrap gap-2">{q.options.map((o) => {
+              const selected = q.type === "chips" ? Array.isArray(answers[q.id]) && (answers[q.id] as string[]).includes(o) : answers[q.id] === o;
+              return <button key={o} type="button" aria-pressed={!!selected} onClick={() => {
+                let next: Record<string, unknown>;
+                if (q.type === "chips") { const cur = Array.isArray(answers[q.id]) ? [...(answers[q.id] as string[])] : [];
+                  next = { ...answers, [q.id]: cur.includes(o) ? cur.filter((x) => x !== o) : [...cur, o].slice(0, 3) }; }
+                else next = { ...answers, [q.id]: o };
+                setAnswers(next); autosave(next); }}
+                className={`rounded-full px-4 py-2 font-semibold min-h-[44px] ${selected ? "bg-teal text-white" : "bg-tint text-teal-deep dark:bg-[#12333F] dark:text-white"}`}>{o}</button>; })}</div>
+            : q.type === "yesno" ? <div className="flex gap-2">{["Yes", "No"].map((o) => (
+                <button key={o} type="button" aria-pressed={answers[q.id] === o} onClick={() => { const n = { ...answers, [q.id]: o }; setAnswers(n); autosave(n); }}
+                  className={`rounded-full px-5 py-2 font-semibold min-h-[44px] ${answers[q.id] === o ? "bg-teal text-white" : "bg-tint text-teal-deep dark:bg-[#12333F] dark:text-white"}`}>{o}</button>))}</div>
+            : <input className="input" value={String(answers[q.id] ?? "")} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} onBlur={() => autosave()} />}
+          </div>))
+        : WRITTEN_QUESTIONS.map((q) => (
+          <div key={q.id}><label className="label" htmlFor={q.id}>{q.q}</label>
+          <p className="mb-1 text-sm text-muted">{q.hint}</p>
+          <textarea id={q.id} rows={4} className="input" value={String(answers[q.id] ?? "")}
+            onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} onBlur={() => autosave()} /></div>))}
+        <div><label className="label" htmlFor="writtenStatement">Written statement (optional)</label>
+        <textarea id="writtenStatement" rows={3} className="input" value={fields.writtenStatement ?? ""}
+          onChange={(e) => setFields({ ...fields, writtenStatement: e.target.value })} onBlur={() => autosave()} />
+        <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={shareStatement} onChange={(e) => setShareStatement(e.target.checked)} /> Share this statement in the packet</label></div>
+        {data.kind === "self_request" && (<div><label className="label" htmlFor="privateFeedback">Private feedback for {data.candidate} (only they see this)</label>
+        <textarea id="privateFeedback" rows={3} className="input" value={fields.privateFeedback ?? ""}
+          onChange={(e) => setFields({ ...fields, privateFeedback: e.target.value })} onBlur={() => autosave()} />
+        <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={sharePrivate} onChange={(e) => setSharePrivate(e.target.checked)} /> Also allow this feedback in the employer packet</label></div>)}
+      </section>
+
+      <section className="card space-y-3"><h2 className="text-xl font-bold">Consent</h2>
+        {([["be_reference", `I agree to be a professional reference for ${data.candidate} for ${data.role} at ${data.employer}.`],
+           ["share_contact", `${data.candidate} may share my name, title, company, email, and phone with ${data.employer} through an expiring RefReady packet.`],
+           ["employer_contact", `${data.employer} may contact me for a short reference call (10–15 minutes).`],
+           ["keep_on_bench", `Optional: keep my confirmed details on ${data.candidate}'s bench for future roles — ask me again before sharing.`]] as const).map(([k, label]) => (
+          <label key={k} className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-0.5 h-5 w-5" checked={!!consents[k]}
+            onChange={(e) => setConsents({ ...consents, [k]: e.target.checked })} /><span>{label}</span></label>))}
+        <div><label className="label" htmlFor="signatureName">Type your name to sign</label>
+        <input id="signatureName" className="input" required value={fields.signatureName ?? ""}
+          onChange={(e) => setFields({ ...fields, signatureName: e.target.value })} /></div>
+        <button className="btn w-full" type="submit">Submit reference</button>
+        <button type="button" className="btn-secondary" onClick={() => setState("choose")}>Back to choices</button>
+      </section>
+    </form>)}
+  </section></Shell>);
+}

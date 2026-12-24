@@ -1,0 +1,32 @@
+import { redirect } from "next/navigation";
+import { currentUser } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { Shell, AppNav } from "@/components/ui";
+import Prefs from "@/components/Prefs";
+import { updateProfile, deleteAccount } from "@/app/actions";
+export const dynamic = "force-dynamic";
+export default async function Settings() {
+  const user = await currentUser(); if (!user) redirect("/login");
+  const consents = await db.consent.findMany({ where: { referee: { packet: { ownerId: user.id } } },
+    include: { referee: true }, orderBy: { grantedAt: "desc" }, take: 30 });
+  return (<Shell nav={<AppNav />}><section className="mx-auto mt-6 max-w-2xl space-y-6">
+    <h1 className="text-3xl font-bold">Settings &amp; privacy</h1>
+    <form action={updateProfile} className="card space-y-4"><h2 className="font-bold">Profile</h2>
+      <div><label className="label" htmlFor="name">Name</label><input id="name" name="name" className="input" defaultValue={user.name ?? ""} /></div>
+      <div><label className="label" htmlFor="headline">Headline</label><input id="headline" name="headline" className="input" defaultValue={user.headline ?? ""} placeholder="Frontend Developer, Toronto" /></div>
+      <div><label className="label" htmlFor="timezone">Timezone</label><input id="timezone" name="timezone" className="input" defaultValue={user.timezone} /></div>
+      <button className="btn" type="submit">Save profile</button></form>
+    <section className="card"><h2 className="font-bold">Accessibility &amp; appearance</h2><div className="mt-4"><Prefs /></div></section>
+    <section className="card"><h2 className="font-bold">Consent receipts</h2>
+      {consents.length === 0 ? <p className="mt-2 text-sm text-muted">No consent records yet. Every referee consent is recorded here with scope and date.</p> :
+      <ul className="mt-3 space-y-2 text-sm">{consents.map((c) => (
+        <li key={c.id}>{c.referee.name} · {c.scope.replaceAll("_", " ")} · {c.employerName} · {c.granted ? "granted" : "not granted"} {c.grantedAt.toLocaleDateString()}{c.revokedAt ? " · revoked" : ""}</li>))}</ul>}</section>
+    <section className="card"><h2 className="font-bold">Your data</h2>
+      <p className="mt-1 text-sm text-muted">Export everything RefReady holds about you as JSON.</p>
+      <a href="/api/export" className="btn-secondary mt-4">Download JSON export</a></section>
+    <form action={deleteAccount} className="card space-y-3"><h2 className="font-bold text-red-600">Delete account</h2>
+      <p className="text-sm text-muted">Permanently deletes your account, packets, referees, and share links. Type DELETE to confirm.</p>
+      <input name="confirm" className="input" placeholder="DELETE" aria-label="Type DELETE to confirm" />
+      <button className="btn !bg-red-600" type="submit">Delete my account</button></form>
+  </section></Shell>);
+}

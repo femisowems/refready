@@ -1,0 +1,57 @@
+import { db } from "@/lib/db";
+import { findToken } from "@/lib/tokens";
+import { Shell, Avatar } from "@/components/ui";
+import { CALL_GUIDE } from "@/lib/questions";
+import { consentIsActive, isPersonalEmail, privateFeedbackVisible } from "@/lib/domain";
+export const dynamic = "force-dynamic";
+export default async function PacketView({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  const t = await findToken(token, "packet_share");
+  if (!t || !t.shareLinkId) return (<Shell><section className="card mx-auto mt-10 max-w-lg text-center">
+    <h1 className="text-2xl font-bold">This packet link isn&apos;t valid</h1><p className="mt-2 text-muted">Ask the candidate for a new link.</p></section></Shell>);
+  const share = await db.shareLink.findUnique({ where: { id: t.shareLinkId },
+    include: { packet: { include: { owner: true, referees: { include: { response: true, consents: true } } } } } });
+  if (!share || t.expired || share.revokedAt || share.expiresAt < new Date()) return (<Shell>
+    <section className="card mx-auto mt-10 max-w-lg text-center"><h1 className="text-2xl font-bold">This packet link has expired or been revoked</h1>
+    <p className="mt-2 text-muted">Contact the candidate for a new link.</p></section></Shell>);
+  await db.shareLink.update({ where: { id: share.id }, data: { viewCount: { increment: 1 }, lastViewedAt: new Date() } });
+  const packet = share.packet;
+  const shown = packet.referees.filter((r) => r.slot === "primary" || (share.showBackup && r.slot === "backup"));
+  return (<Shell><section className="mx-auto mt-6 max-w-3xl">
+    <p className="pill">Link expires {share.expiresAt.toLocaleDateString()} · shared by the candidate</p>
+    <h1 className="mt-3 text-3xl font-bold">Reference packet — {packet.owner.name ?? packet.owner.email}</h1>
+    <p className="mt-1 text-muted">{packet.roleTitle} · prepared for {packet.employerName}</p>
+    <div className="card mt-6 !bg-tint dark:!bg-[#12333F]"><h2 className="font-bold">What this is — and is not</h2>
+      <p className="mt-1 text-sm text-muted">Contact details, consent, and availability confirmed by each referee through RefReady. Not a background check and not an endorsement by RefReady. Please run your own reference process. Labels below say exactly what was confirmed.</p></div>
+    <div className="mt-6 space-y-5">{shown.map((r) => {
+      const resp = r.response;
+      const activeConsents = r.consents.filter((c) => consentIsActive(c));
+      const answers = (() => { try { return JSON.parse(resp?.answers ?? "{}"); } catch { return {}; } })();
+      const strengths = Array.isArray(answers.strengths) ? answers.strengths : [];
+      return (<article key={r.id} className="card">
+        <div className="flex gap-3"><Avatar name={r.name} /><div>
+          <h2 className="text-xl font-bold">{resp?.confirmedName ?? r.name}</h2>
+          <p className="text-sm text-muted">{[resp?.confirmedTitle ?? r.title, resp?.confirmedCompany ?? r.company].filter(Boolean).join(", ")}{r.relationship ? ` · ${r.relationship}` : ""}</p></div></div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <span className="pill">{r.status === "completed" ? "Reference completed" : "In progress"}</span>
+          <span className="pill">{isPersonalEmail(resp?.confirmedEmail ?? r.email) ? "Personal email" : "Work email"}</span>
+          <span className="pill">{resp?.confirmedPhone || r.phone ? "Phone confirmed" : "No phone yet"}</span>
+          <span className="pill">{activeConsents.length ? "Consent on record" : "Consent pending"}</span>
+        </div>
+        <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+          <div><dt className="font-semibold">Email</dt><dd>{resp?.confirmedEmail ?? r.email}</dd></div>
+          <div><dt className="font-semibold">Phone</dt><dd>{resp?.confirmedPhone ?? r.phone ?? "Not provided"}</dd></div>
+          <div><dt className="font-semibold">Preferred contact</dt><dd>{resp?.preferredContact ?? "—"}</dd></div>
+          <div><dt className="font-semibold">Availability</dt><dd>{resp?.availability ?? "—"}{resp?.timezone ? ` (${resp.timezone})` : ""}</dd></div>
+        </dl>
+        {activeConsents.length > 0 && <p className="mt-3 text-sm text-muted">Consented to be contacted by {packet.employerName} about {packet.roleTitle}. Consent recorded {activeConsents[0].grantedAt.toLocaleDateString()}.</p>}
+        {strengths.length > 0 && <p className="mt-3 flex flex-wrap gap-2">{strengths.map((x: string) => <span key={x} className="pill">{x}</span>)}</p>}
+        {resp?.wouldWorkAgain && <p className="mt-3 text-sm"><strong>Would work with them again:</strong> {resp.wouldWorkAgain}</p>}
+        {resp?.shareStatement && resp.writtenStatement && <blockquote className="mt-3 rounded-xl bg-tint p-4 dark:bg-[#12333F]">“{resp.writtenStatement}”</blockquote>}
+        {resp && privateFeedbackVisible(resp) && resp.privateFeedback && <blockquote className="mt-3 rounded-xl bg-tint p-4 dark:bg-[#12333F]">{resp.privateFeedback}</blockquote>}
+      </article>); })}</div>
+    <details className="card mt-6"><summary className="cursor-pointer font-bold">Suggested call guide</summary>
+      <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted">{CALL_GUIDE.map((q) => <li key={q}>{q}</li>)}</ol>
+      <p className="mt-2 text-sm text-muted">Keep questions job-related and avoid protected-ground topics.</p></details>
+  </section></Shell>);
+}

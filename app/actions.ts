@@ -1,0 +1,139 @@
+"use server";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { currentUser, destroySession } from "@/lib/auth";
+import { createToken, appUrl } from "@/lib/tokens";
+import { sendEmail, templates } from "@/lib/email";
+import { rateLimit } from "@/lib/rate-limit";
+
+async function requireUser() { const u = await currentUser(); if (!u) redirect("/login"); return u; }
+const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
+
+export async function createPacket(fd: FormData) {
+  const user = await requireUser();
+  const data = z.object({ employerName: z.string().min(1).max(160), roleTitle: z.string().min(1).max(160),
+    requiredCount: z.coerce.number().int().min(1).max(5), deadline: z.string().optional(), kind: z.string().optional() })
+    .parse({ employerName: s(fd, "employerName"), roleTitle: s(fd, "roleTitle"), requiredCount: s(fd, "requiredCount") || 2, deadline: s(fd, "deadline"), kind: s(fd, "kind") });
+  const packet = await db.packet.create({ data: { ownerId: user.id, employerName: data.employerName, roleTitle: data.roleTitle,
+    requiredCount: data.requiredCount, deadline: data.deadline ? new Date(data.deadline) : null,
+    kind: data.kind === "self_request" ? "self_request" : "candidate" } });
+  await db.activity.create({ data: { packetId: packet.id, message: `Packet created for ${data.employerName}` } });
+  redirect(`/packets/${packet.id}`);
+}
+
+export async function inviteReferee(packetId: string, refereeId: string) {
+  const referee = await db.referee.findUnique({ where: { id: refereeId }, include: { packet: { include: { owner: true } } } });
+  if (!referee) return;
+  if (!rateLimit(`invite:${referee.email}`, 10, 3600000)) return;
+  const raw = await createToken({ purpose: "referee_invite", refereeId, packetId, days: 21, email: referee.email });
+  const link = appUrl(`/r/${raw}`);
+  const t = templates.refereeInvite({ candidate: referee.packet.owner.name ?? referee.packet.owner.email,
+    employer: referee.packet.employerName, role: referee.packet.roleTitle, link, note: referee.personalNote ?? undefined });
+  await sendEmail({ to: referee.email, subject: t.subject, text: t.text, template: "referee_invite", refereeId });
+  await db.referee.update({ where: { id: refereeId }, data: { inviteSentAt: new Date(), status: referee.status === "completed" ? "completed" : "invited" } });
+  await db.activity.create({ data: { packetId, message: `Invite sent to ${referee.name}` } });
+}
+
+export async function addReferee(fd: FormData) {
+  const user = await requireUser();
+  const packetId = s(fd, "packetId");
+  const packet = await db.packet.findFirst({ where: { id: packetId, ownerId: user.id } });
+  if (!packet) redirect("/dashboard");
+  const data = z.object({ name: z.string().min(1).max(120), email: z.string().email(), phone: z.string().max(40).optional(),
+    title: z.string().max(120).optional(), company: z.string().max(120).optional(), relationship: z.string().max(160).optional(),
+    slot: z.enum(["primary", "backup"]), personalNote: z.string().max(1000).optional() })
+    .parse({ name: s(fd, "name"), email: s(fd, "email").toLowerCase(), phone: s(fd, "phone"), title: s(fd, "title"),
+      company: s(fd, "company"), relationship: s(fd, "relationship"), slot: s(fd, "slot") || "primary", personalNote: s(fd, "personalNote") });
+  const referee = await db.referee.create({ data: { packetId, ...data, phone: data.phone || null } });
+  if (s(fd, "sendNow") !== "no") await inviteReferee(packetId, referee.id);
+  revalidatePath(`/packets/${packetId}`); redirect(`/packets/${packetId}`);
+}
+
+export async function nudgeReferee(fd: FormData) {
+  const user = await requireUser();
+  const referee = await db.referee.findFirst({ where: { id: s(fd, "refereeId"), packet: { ownerId: user.id } }, include: { packet: true } });
+  if (!referee) return;
+  const raw = await createToken({ purpose: "referee_invite", refereeId: referee.id, packetId: referee.packetId, days: 21, email: referee.email });
+  const t = templates.reminder({ candidate: user.name ?? user.email, employer: referee.packet.employerName, link: appUrl(`/r/${raw}`) });
+  await sendEmail({ to: referee.email, subject: t.subject, text: t.text, template: "reminder", refereeId: referee.id });
+  await db.referee.update({ where: { id: referee.id }, data: { lastNudgeAt: new Date(), nudgeCount: { increment: 1 } } });
+  await db.activity.create({ data: { packetId: referee.packetId, message: `Nudge sent to ${referee.name}` } });
+  revalidatePath(`/packets/${referee.packetId}`);
+}
+
+export async function activateBackup(fd: FormData) {
+  const user = await requireUser();
+  const backup = await db.referee.findFirst({ where: { id: s(fd, "refereeId"), slot: "backup", packet: { ownerId: user.id } } });
+  if (!backup) return;
+  const quietPrimary = await db.referee.findFirst({ where: { packetId: backup.packetId, slot: "primary", status: { in: ["quiet", "invited", "opened", "bounced", "declined"] } }, orderBy: { createdAt: "desc" } });
+  await db.referee.update({ where: { id: backup.id }, data: { slot: "primary" } });
+  if (quietPrimary) await db.referee.update({ where: { id: quietPrimary.id }, data: { slot: "backup" } });
+  await db.activity.create({ data: { packetId: backup.packetId, message: `${backup.name} activated as primary` } });
+  revalidatePath(`/packets/${backup.packetId}`);
+}
+
+export async function archiveReferee(fd: FormData) {
+  const user = await requireUser();
+  const r = await db.referee.findFirst({ where: { id: s(fd, "refereeId"), packet: { ownerId: user.id } } });
+  if (!r) return;
+  await db.referee.update({ where: { id: r.id }, data: { slot: r.slot === "archived" ? "backup" : "archived" } });
+  revalidatePath(`/packets/${r.packetId}`);
+}
+
+export async function createShare(fd: FormData) {
+  const user = await requireUser();
+  const packetId = s(fd, "packetId");
+  const packet = await db.packet.findFirst({ where: { id: packetId, ownerId: user.id } });
+  if (!packet) return;
+  const days = Math.min(30, Math.max(1, Number(s(fd, "days") || 14)));
+  const share = await db.shareLink.create({ data: { packetId, recipientName: s(fd, "recipientName") || null,
+    recipientEmail: s(fd, "recipientEmail") || null, showBackup: s(fd, "showBackup") === "on",
+    expiresAt: new Date(Date.now() + days * 86400000) } });
+  const raw = await createToken({ purpose: "packet_share", packetId, shareLinkId: share.id, days });
+  await db.packet.update({ where: { id: packetId }, data: { status: "shared" } });
+  await db.activity.create({ data: { packetId, message: `Share link created (${days} days)` } });
+  redirect(`/packets/${packetId}?share=${encodeURIComponent(appUrl(`/packet/${raw}`))}`);
+}
+export async function revokeShare(fd: FormData) {
+  const user = await requireUser();
+  const share = await db.shareLink.findFirst({ where: { id: s(fd, "shareId"), packet: { ownerId: user.id } } });
+  if (!share) return;
+  await db.shareLink.update({ where: { id: share.id }, data: { revokedAt: new Date() } });
+  await db.capabilityToken.updateMany({ where: { shareLinkId: share.id }, data: { revokedAt: new Date() } });
+  revalidatePath(`/packets/${share.packetId}`);
+}
+
+// Employer asks candidate / People Ops on behalf. Creates request + candidate
+// link + employer progress link; emails the candidate (console in dev).
+export async function createEmployerRequest(fd: FormData) {
+  const kind = s(fd, "kind") === "people_ops" ? "people_ops" : "employer_asks";
+  const data = z.object({ employerName: z.string().min(1).max(160), employerEmail: z.string().email(),
+    candidateName: z.string().min(1).max(120), candidateEmail: z.string().email(), roleTitle: z.string().min(1).max(160),
+    requiredCount: z.coerce.number().int().min(1).max(5), deadline: z.string().optional(), note: z.string().max(1000).optional() })
+    .parse({ employerName: s(fd, "employerName"), employerEmail: s(fd, "employerEmail").toLowerCase(),
+      candidateName: s(fd, "candidateName"), candidateEmail: s(fd, "candidateEmail").toLowerCase(),
+      roleTitle: s(fd, "roleTitle"), requiredCount: s(fd, "requiredCount") || 2, deadline: s(fd, "deadline"), note: s(fd, "note") });
+  if (!rateLimit(`employer:${data.employerEmail}`, 10, 3600000)) redirect("/employer/new?error=rate");
+  const reqRow = await db.employerRequest.create({ data: { kind, ...data, deadline: data.deadline ? new Date(data.deadline) : null } });
+  const candidateRaw = await createToken({ purpose: kind === "people_ops" ? "people_ops_consent" : "employer_candidate", employerRequestId: reqRow.id, days: 21, email: data.candidateEmail });
+  const progressRaw = await createToken({ purpose: "employer_progress", employerRequestId: reqRow.id, days: 30, email: data.employerEmail });
+  const candidateLink = appUrl(`/employer/request/${candidateRaw}`);
+  const t = templates.employerRequest({ employer: data.employerName, role: data.roleTitle, link: candidateLink, required: data.requiredCount });
+  await sendEmail({ to: data.candidateEmail, subject: t.subject, text: t.text, template: "employer_request" });
+  redirect(`/employer/new?sent=1&candidate=${encodeURIComponent(candidateLink)}&progress=${encodeURIComponent(appUrl(`/employer/request/${progressRaw}`))}`);
+}
+
+export async function deleteAccount(fd: FormData) {
+  const user = await requireUser();
+  if (s(fd, "confirm") !== "DELETE") redirect("/settings?error=confirm");
+  await db.user.delete({ where: { id: user.id } });
+  await destroySession();
+  redirect("/?deleted=1");
+}
+export async function updateProfile(fd: FormData) {
+  const user = await requireUser();
+  await db.user.update({ where: { id: user.id }, data: { name: s(fd, "name") || null, headline: s(fd, "headline") || null, timezone: s(fd, "timezone") || user.timezone } });
+  revalidatePath("/settings"); redirect("/settings?saved=1");
+}
