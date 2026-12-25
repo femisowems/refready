@@ -19,7 +19,7 @@ export async function POST(req: Request) {
       await db.referee.update({ where: { id: r.id }, data: { status: "bounced" } });
       await db.emailEvent.create({ data: { refereeId: r.id, toEmail: email, template: "bounce_webhook", provider: "postmark", status: "bounced", detail: body.Type } });
       const t = templates.bouncedAlert({ referee: r.name, email });
-      await sendEmail({ to: r.packet.owner.email, subject: t.subject, text: t.text, template: "bounced_alert", refereeId: r.id });
+      await sendEmail({ to: r.packet.owner.email, subject: t.subject, text: t.text, html: t.html, template: "bounced_alert", refereeId: r.id });
     }
   }
   return NextResponse.json({ ok: true });
