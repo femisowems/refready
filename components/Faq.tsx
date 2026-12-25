@@ -1,0 +1,56 @@
+"use client";
+import { useState } from "react";
+
+const FAQS: [string, string][] = [
+  ["Is RefReady a background check?",
+   "No. RefReady confirms contact details, consent, and availability directly with each referee — nothing more. Employers still run their own reference process, and every badge says exactly what was confirmed."],
+  ["Do my referees need an account?",
+   "No account, no password, ever. Referees open a secure, expiring link, choose how to respond, and consent to exactly what gets shared."],
+  ["How long does it take a referee?",
+   "About 5 minutes. They can tap through quick questions, write short answers, fill it in together with you on a call, or book a short call with the employer instead."],
+  ["What does it cost?",
+   "Free while in beta — no card required. If pricing comes later, referees and employers will still never pay to open a shared packet."],
+  ["Who sees what?",
+   "You see live status. The employer sees only what each referee consented to share, through an expiring, revocable link. Private feedback to you never enters a packet unless the referee explicitly opts in."],
+  ["Can I reuse my packet for another employer?",
+   "Yes — your bench carries over, but consent is re-confirmed per employer and role before anything is shared again. Reuse never silently re-shares."],
+  ["What if a referee goes quiet?",
+   "RefReady nudges politely, flags bounced emails immediately, and keeps a consented backup on the bench — so one quiet referee cannot sink an offer."],
+  ["What if the employer wants a call?",
+   "Referees can book a 15-minute call with the employer from their link, with timezone-explicit times. The packet includes a call guide so the conversation stays focused."],
+];
+
+export default function Faq() {
+  const [open, setOpen] = useState(0);
+  return (
+    <div className="space-y-3">
+      {FAQS.map(([q, a], i) => {
+        const isOpen = open === i;
+        return (
+          <div key={q} className="overflow-hidden rounded-2xl bg-white shadow-[0_2px_16px_rgba(8,63,79,0.08)] dark:bg-[#102A33] dark:shadow-none">
+            <h3>
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                aria-controls={`faq-panel-${i}`}
+                id={`faq-button-${i}`}
+                onClick={() => setOpen(isOpen ? -1 : i)}
+                className="flex min-h-[52px] w-full items-center justify-between gap-4 px-5 py-4 text-left font-head text-base font-bold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal dark:text-[#E6F4F7] sm:text-lg"
+              >
+                {q}
+                <span aria-hidden className={`grid h-8 w-8 shrink-0 place-items-center rounded-full bg-tint text-teal transition-transform duration-200 dark:bg-[#12333F] ${isOpen ? "rotate-45" : ""}`}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 4v16M4 12h16" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg>
+                </span>
+              </button>
+            </h3>
+            {isOpen && (
+              <div id={`faq-panel-${i}`} role="region" aria-labelledby={`faq-button-${i}`} className="px-5 pb-5">
+                <p className="leading-relaxed text-muted dark:text-[#BFE6EF]">{a}</p>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
