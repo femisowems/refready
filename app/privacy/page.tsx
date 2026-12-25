@@ -1,7 +1,7 @@
 import { Shell } from "@/components/ui";
 export const metadata = { title: "Privacy — RefReady" };
 export default function Privacy() {
-  return (<Shell><section className="mx-auto mt-10 max-w-2xl space-y-4">
+  return (<Shell footer="full"><section className="mx-auto mt-10 max-w-2xl space-y-4">
     <h1 className="text-3xl font-bold">Privacy</h1>
     <p className="text-muted">RefReady is a free beta by StarterDev. This page says plainly what we collect and why.</p>
     <h2 className="text-xl font-bold">What we collect</h2>
