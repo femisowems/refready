@@ -10,7 +10,7 @@ export function Logo() {
 }
 export function StatusPill({ status }: { status: string }) {
   const dot = status === "completed" ? "bg-mint" : status === "bounced" || status === "declined" ? "bg-red-500" : "bg-[#9DB8C0]";
-  return <span className="pill"><span className={`h-2 w-2 rounded-full ${dot}`} aria-hidden />{STATUS_LABEL[status] ?? status}</span>;
+  return <span className="pill"><span className={`rr-pulse-dot h-2 w-2 rounded-full ${dot}`} aria-hidden />{STATUS_LABEL[status] ?? status}</span>;
 }
 export function Avatar({ name }: { name: string }) {
   const initials = name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();

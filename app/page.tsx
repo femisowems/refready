@@ -12,9 +12,9 @@ export default function Landing() {
     <div className="relative">
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[2rem] bg-tint dark:bg-[#0E2A35]">
         <div className="dot-grid absolute inset-0" />
-        <div className="absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#CDE9F1] dark:bg-[#12333F]" />
-        <div className="absolute -right-20 top-40 h-80 w-80 rounded-full bg-mint/25" />
-        <div className="absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-white/70 dark:bg-white/5" />
+        <div className="rr-drift absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#CDE9F1] dark:bg-[#12333F]" />
+        <div className="rr-drift-alt absolute -right-20 top-40 h-80 w-80 rounded-full bg-mint/25" />
+        <div className="rr-drift absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-white/70 dark:bg-white/5" />
       </div>
     <section className="relative mx-auto max-w-3xl px-4 pt-12 text-center sm:pt-16">
       <p className="pill">Free while in beta — no card required</p>
