@@ -71,7 +71,7 @@ export function renderEmailHtml(content: EmailContent): string {
     <p style="margin:0 0 8px;font-size:13px;line-height:1.6;color:${MUTED};">
       <a href="${SITE}/privacy" style="color:${TEAL};font-weight:600;">Privacy</a> &middot;
       <a href="${SITE}/terms" style="color:${TEAL};font-weight:600;">Terms</a> &middot;
-      <a href="mailto:femi@starterdev.com" style="color:${TEAL};font-weight:600;">Contact</a>
+      <a href="${SITE}/contact" style="color:${TEAL};font-weight:600;">Contact</a>
     </p>
     <p style="margin:0;font-size:13px;line-height:1.6;color:${MUTED};">RefReady &mdash; References, ready before they ask.<br>
     Built by StarterDev &middot; Free while in beta &middot; Not a background check</p>
