@@ -17,7 +17,7 @@ export function Avatar({ name }: { name: string }) {
 }
 const FOOTER_COLS: [string, [string, string][]][] = [
   ["Product", [["How it works", "/#how-it-works"], ["For candidates", "/login"], ["For employers", "/#for-employers"], ["People Ops", "/people-ops/new"], ["FAQ", "/#faq"]]],
-  ["Company", [["About", "/#about"], ["Contact", "mailto:femi@starterdev.com"]]],
+  ["Company", [["About", "/#about"], ["Contact", "/contact"]]],
   ["Legal", [["Privacy", "/privacy"], ["Terms", "/terms"]]],
 ];
 export function FullFooter() {

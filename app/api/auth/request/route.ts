@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   const raw = await createToken({ purpose: "magic_link", email, userId: user.id, days: 30 / 1440 });
   const link = appUrl(`/api/auth/verify?token=${raw}`);
   const t = templates.magicLink(link);
-  await sendEmail({ to: email, subject: t.subject, text: t.text, template: "magic_link" });
+  await sendEmail({ to: email, subject: t.subject, text: t.text, html: t.html, template: "magic_link" });
   const dev = !process.env.POSTMARK_SERVER_TOKEN && (process.env.NODE_ENV !== "production" || process.env.ALLOW_DEV_MAGIC_LINK === "true");
   return NextResponse.json({ ok: true, ...(dev ? { devLink: link } : {}) });
 }
