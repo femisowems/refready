@@ -20,11 +20,11 @@ const FAQS: [string, string][] = [
    "Referees can book a 15-minute call with the employer from their link, with timezone-explicit times. The packet includes a call guide so the conversation stays focused."],
 ];
 
-export default function Faq() {
+export default function Faq({ limit }: { limit?: number } = {}) {
   const [open, setOpen] = useState(0);
   return (
     <div className="space-y-3">
-      {FAQS.map(([q, a], i) => {
+      {(limit ? FAQS.slice(0, limit) : FAQS).map(([q, a], i) => {
         const isOpen = open === i;
         return (
           <div key={q} className="overflow-hidden rounded-2xl bg-white shadow-[0_2px_16px_rgba(8,63,79,0.08)] dark:bg-[#102A33] dark:shadow-none">
