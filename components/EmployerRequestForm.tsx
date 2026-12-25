@@ -4,8 +4,8 @@ export default function EmployerRequestForm({ kind, sent, candidate, progress }:
   return (<div>
     {sent && <div className="card mt-6 break-all" role="status"><strong>Request sent.</strong>
       <p className="mt-2 text-sm">Candidate link (also emailed; in dev it is logged to the server console):<br />
-      <a className="text-teal underline" href={candidate}>{candidate}</a></p>
-      <p className="mt-2 text-sm">Your live progress link:<br /><a className="text-teal underline" href={progress}>{progress}</a></p></div>}
+      <a className="break-all text-teal underline" href={candidate}>{candidate}</a></p>
+      <p className="mt-2 text-sm">Your live progress link:<br /><a className="break-all text-teal underline" href={progress}>{progress}</a></p></div>}
     <form action={createEmployerRequest} className="card mt-6 space-y-4">
       <input type="hidden" name="kind" value={kind} />
       <div className="grid gap-4 sm:grid-cols-2">
