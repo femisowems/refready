@@ -12,6 +12,11 @@ export default async function Settings() {
     include: { referee: true }, orderBy: { grantedAt: "desc" }, take: 30 });
   return (<Shell nav={<AppNav />}><section className="mx-auto mt-6 max-w-2xl space-y-6">
     <h1 className="text-3xl font-bold">Settings &amp; privacy</h1>
+    <section className="card flex flex-wrap items-center justify-between gap-3">
+      <div><p className="font-head font-bold">{user.name ?? "Your account"}</p>
+      <p className="text-sm text-muted">Signed in as {user.email}</p></div>
+      <form action="/api/auth/logout" method="post"><button className="btn-secondary !text-red-600" type="submit">Sign out</button></form>
+    </section>
     <form action={updateProfile} className="card space-y-4"><h2 className="font-bold">Profile</h2>
       <div><label className="label" htmlFor="name">Name</label><input id="name" name="name" className="input" defaultValue={user.name ?? ""} /></div>
       <div><label className="label" htmlFor="headline">Headline</label><input id="headline" name="headline" className="input" defaultValue={user.headline ?? ""} placeholder="Frontend Developer, Toronto" /></div>

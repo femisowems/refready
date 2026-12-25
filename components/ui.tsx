@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { STATUS_LABEL } from "@/lib/domain";
 import SiteHeader from "./SiteHeader";
+import { AppAccountMenu } from "./AccountMenu";
 
 export function Logo() {
   return (<Link href="/" className="flex items-center gap-2 font-head text-xl font-bold" aria-label="RefReady home">
@@ -56,6 +57,6 @@ export function AppNav() {
     <Link className="btn-secondary !px-4 !py-2" href="/dashboard">Dashboard</Link>
     <Link className="btn-secondary !px-4 !py-2" href="/packets/new">New packet</Link>
     <Link className="btn-secondary !px-4 !py-2" href="/settings">Settings</Link>
-    <form action="/api/auth/logout" method="post"><button className="btn-secondary !px-4 !py-2" type="submit">Sign out</button></form>
+    <AppAccountMenu />
   </nav>);
 }

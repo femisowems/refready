@@ -4,11 +4,13 @@ import PacketPreview from "@/components/PacketPreview";
 import RefereeChoices from "@/components/RefereeChoices";
 import Faq from "@/components/Faq";
 
-export default function Landing() {
+export default async function Landing({ searchParams }: { searchParams: Promise<{ signed_out?: string }> }) {
+  const { signed_out } = await searchParams;
   return (<Shell footer="full" nav={<nav className="flex flex-wrap items-center gap-2 text-sm font-semibold">
       <Link className="btn-secondary !px-4 !py-2" href="/employer/new">For employers</Link>
       <Link className="btn-secondary !px-4 !py-2" href="/login">Sign in</Link>
       <Link className="btn !px-4 !py-2" href="/login">Build my packet — free</Link></nav>}>
+    {signed_out && <p role="status" className="mx-auto mb-6 max-w-xl rounded-full bg-tint px-5 py-3 text-center font-semibold text-teal-deep dark:bg-[#12333F] dark:text-[#E6F4F7]">You are signed out. See you soon.</p>}
     <div className="relative">
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[2rem] bg-tint dark:bg-[#0E2A35]">
         <div className="dot-grid absolute inset-0" />
