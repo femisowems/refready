@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import AccountMenu, { useCurrentUser } from "./AccountMenu";
 
 type Item = [string, string, string];
 const COLUMNS: [string, Item[]][] = [
@@ -47,6 +48,7 @@ export default function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileSection, setMobileSection] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
+  const user = useCurrentUser();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); setMobileOpen(false); } };
@@ -80,8 +82,13 @@ export default function SiteHeader() {
           <Link href="/contact" className="flex min-h-[44px] items-center rounded-full px-4 py-2 font-semibold hover:bg-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:hover:bg-[#12333F]">Contact</Link>
         </nav>
         <div className="hidden items-center gap-2 lg:flex">
-          <Link href="/login" className="btn-secondary !px-4 !py-2">Sign in</Link>
-          <Link href="/login" className="btn !px-4 !py-2">Build my packet — free</Link>
+          {user ? (<>
+            <Link href="/packets/new" className="btn !px-4 !py-2">New packet</Link>
+            <AccountMenu user={user} />
+          </>) : (<>
+            <Link href="/login" className="btn-secondary !px-4 !py-2">Sign in</Link>
+            <Link href="/login" className="btn !px-4 !py-2">Build my packet — free</Link>
+          </>)}
         </div>
         <button type="button" aria-expanded={mobileOpen} aria-label={mobileOpen ? "Close menu" : "Open menu"}
           onClick={() => setMobileOpen(!mobileOpen)}
@@ -130,12 +137,20 @@ export default function SiteHeader() {
             </div>
           ))}
           <div className="grid gap-1 py-3">
-            {[["How it works", "/#how-it-works"], ["FAQ", "/faq"], ["Contact", "/contact"], ["Sign in", "/login"]].map(([label, href]) => (
+            {[["How it works", "/#how-it-works"], ["FAQ", "/faq"], ["Contact", "/contact"], ...(user ? [["Dashboard", "/dashboard"], ["Settings & privacy", "/settings"]] : [["Sign in", "/login"]])].map(([label, href]) => (
               <Link key={label} href={href} onClick={closeAll}
                 className="flex min-h-[52px] items-center rounded-xl px-3 font-head font-bold hover:bg-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:hover:bg-[#12333F]">{label}</Link>
             ))}
           </div>
-          <Link href="/login" onClick={closeAll} className="btn w-full">Build my packet — free</Link>
+          {user ? (<>
+            <p className="px-3 pb-2 text-sm text-muted dark:text-[#BFE6EF]">Signed in as {user.email}</p>
+            <Link href="/packets/new" onClick={closeAll} className="btn w-full">New packet</Link>
+            <form action="/api/auth/logout" method="post" className="mt-2">
+              <button type="submit" className="btn-secondary w-full !text-red-600">Sign out</button>
+            </form>
+          </>) : (
+            <Link href="/login" onClick={closeAll} className="btn w-full">Build my packet — free</Link>
+          )}
         </nav>
       )}
     </div>
