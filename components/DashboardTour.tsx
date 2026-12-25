@@ -7,7 +7,7 @@ type Step = { target: string; extra?: string; title: string; body: string };
 const STEPS: Step[] = [
   { target: "readiness", title: "Your readiness checklist", body: "Three steps from zero to a packet employers can open. This ring fills as you go." },
   { target: "create", title: "Create your first packet", body: "Start here — name the employer and role. It takes about two minutes." },
-  { target: "referees", title: "Add two primaries and a backup", body: "RefReady sends the invites and handles consent, so nobody is chased by surprise." },
+  { target: "referees", title: "Add your references — two primaries and a backup", body: "RefReady sends the invites and handles consent, so nobody is chased by surprise." },
   { target: "share", title: "Share the expiring link", body: "The employer opens one consented packet. Links expire, and you can revoke them anytime." },
   { target: "example", title: "See what employers get", body: "A sample packet with honest status — ready count, consent line, and expiry." },
   { target: "other", extra: "nav", title: "Other ways in", body: "Employer asked you, or sending for a new hire? Start from here. Your account and settings live in the top navigation." },
@@ -132,7 +132,7 @@ export default function DashboardTour() {
       {extraRect && <div aria-hidden className="pointer-events-none fixed z-40 rounded-xl border-[3px] border-mint"
         style={{ top: extraRect.top - pad, left: Math.max(2, extraRect.left - pad), width: Math.min(extraRect.width + pad * 2, window.innerWidth - 4), height: extraRect.height + pad * 2 }} />}
       <div ref={cardRef} role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-body"
-        className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-xl2 bg-white p-5 shadow-[0_12px_40px_rgba(8,63,79,0.35)] dark:bg-[#102A33] sm:inset-x-auto sm:bottom-auto sm:max-h-none"
+        className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[60] max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-xl2 bg-white p-5 shadow-[0_12px_40px_rgba(8,63,79,0.35)] dark:bg-[#102A33] sm:inset-x-auto sm:bottom-auto sm:max-h-none"
         style={tipStyle}>
         <p className="text-xs font-bold uppercase tracking-wide text-teal" aria-live="polite">Step {step + 1} of {available.length}</p>
         <h2 id="tour-title" className="mt-1 text-lg font-bold">{current.title}</h2>

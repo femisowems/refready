@@ -22,7 +22,7 @@ export default async function EmployerRequestPage({ params }: { params: Promise<
     <h1 className="mt-3 break-words text-[1.75rem] font-bold leading-tight sm:text-3xl">{reqRow.candidateName} — {reqRow.roleTitle}</h1>
     <p className="mt-1 text-muted">{ready} of {reqRow.requiredCount} references ready for {reqRow.employerName}.</p>
     <div className="mt-4 h-2.5 rounded-full bg-tint"><div className="h-2.5 rounded-full bg-teal" style={{ width: `${Math.min(100, (ready / reqRow.requiredCount) * 100)}%` }} /></div>
-    {referees.length === 0 ? <p className="card mt-6 text-muted">Waiting for the candidate to consent and add referees.</p> :
+    {referees.length === 0 ? <p className="card mt-6 text-muted">Waiting for the candidate to consent and add references.</p> :
     <ul className="mt-6 space-y-3">{referees.filter((r) => r.slot !== "archived").map((r) => (
       <li key={r.id} className="card flex flex-wrap items-center justify-between gap-2">
         <span><strong>{r.name}</strong> <span className="text-muted">· {r.slot}</span>
@@ -39,17 +39,17 @@ export default async function EmployerRequestPage({ params }: { params: Promise<
   return (<Shell><section className="mx-auto mt-6 max-w-2xl">
     <p className="pill">{reqRow.employerName} asked for {reqRow.requiredCount} references</p>
     <h1 className="mt-3 break-words text-[1.75rem] font-bold leading-tight sm:text-3xl">Hi {reqRow.candidateName} — references for {reqRow.roleTitle}</h1>
-    <p className="mt-2 text-muted">Share an existing bench in one tap (each referee re-confirms consent for {reqRow.employerName}), or add referees now in about two minutes and RefReady sends the invites. You and {reqRow.employerName} see the same live status, including unreachable alerts.</p>
+    <p className="mt-2 text-muted">Share an existing bench in one tap (each reference re-confirms consent for {reqRow.employerName}), or add references now in about two minutes and RefReady sends the invites. You and {reqRow.employerName} see the same live status, including unreachable alerts.</p>
     {reqRow.note && <blockquote className="card mt-4">“{reqRow.note}”</blockquote>}
     <div className="mt-6 grid gap-3 sm:grid-cols-2">
       <form action={acceptEmployerRequest} className="card">
         <input type="hidden" name="token" value={token} /><input type="hidden" name="mode" value="bench" />
-        <h2 className="font-bold">Share my bench</h2><p className="mt-1 text-sm text-muted">Copy your existing referees and re-confirm their consent for this employer.</p>
+        <h2 className="font-bold">Share my bench</h2><p className="mt-1 text-sm text-muted">Copy your existing references and re-confirm their consent for this employer.</p>
         <button className="btn mt-4 w-full" type="submit">Consent &amp; share bench</button></form>
       <form action={acceptEmployerRequest} className="card">
         <input type="hidden" name="token" value={token} /><input type="hidden" name="mode" value="add" />
-        <h2 className="font-bold">Add referees now</h2><p className="mt-1 text-sm text-muted">Open your packet and add primaries plus a backup.</p>
-        <button className="btn-secondary mt-4 w-full" type="submit">Consent &amp; add referees</button></form>
+        <h2 className="font-bold">Add references now</h2><p className="mt-1 text-sm text-muted">Open your packet and add primaries plus a backup.</p>
+        <button className="btn-secondary mt-4 w-full" type="submit">Consent &amp; add references</button></form>
     </div>
     <p className="mt-4 text-sm text-muted">By continuing you consent to {reqRow.employerName} seeing reference status and the completed, consented packet for this role.</p>
   </section></Shell>);

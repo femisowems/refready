@@ -3,6 +3,7 @@ import { Shell } from "@/components/ui";
 import PacketPreview from "@/components/PacketPreview";
 import RefereeChoices from "@/components/RefereeChoices";
 import Faq from "@/components/Faq";
+import InfoTip, { REFERENCE_EXPLAINER } from "@/components/InfoTip";
 
 export default async function Landing({ searchParams }: { searchParams: Promise<{ signed_out?: string }> }) {
   const { signed_out } = await searchParams;
@@ -26,14 +27,14 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
         <Link href="/login" className="btn w-full sm:w-auto">Build my packet — free</Link>
         <Link href="/employer/new" className="btn-secondary w-full sm:w-auto">Ask a candidate for references</Link>
       </div>
-      <p className="mt-4 text-sm text-muted">No referee account. No public profile. You control who sees what, and for how long.</p>
+      <p className="mt-4 text-sm text-muted">No account for your references. No public profile. You control who sees what, and for how long.</p>
     </section>
     <div className="relative mx-auto mt-12 max-w-4xl px-4 pb-14"><PacketPreview /></div>
     </div>
 
     <section id="about" className="mt-16 grid scroll-mt-8 gap-6 md:grid-cols-3" aria-label="The scramble">
       {[["Named, but never asked", "Consent is captured first, scoped to the employer and role — never assumed."],
-        ["Wrong number, old email", "Referees confirm their own listing details. Bounces alert you immediately."],
+        ["Wrong number, old email", "Your references confirm their own listing details. Bounces alert you immediately."],
         ["One goes quiet", "Polite nudges, honest status, and a consented backup ready to activate."]].map(([t, d]) => (
         <article key={t} className="card !bg-tint dark:!bg-[#102A33]"><h2 className="text-lg font-bold">{t}</h2><p className="mt-2 text-muted">{d}</p></article>))}
     </section>
@@ -42,7 +43,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
       <h2 className="text-3xl font-bold">One packet, four doors in</h2>
       <ol className="mt-6 grid gap-6 md:grid-cols-2">
         {[["Candidate prepares ahead", "Build a bench of primaries plus a backup before an offer lands.", "/login"],
-          ["Employer asks the candidate", "People Ops sends one link; the candidate shares a ready bench or adds referees in about two minutes.", "/employer/new"],
+          ["Employer asks the candidate", "People Ops sends one link; the candidate shares a ready bench or adds references in about two minutes.", "/employer/new"],
           ["People Ops sends on behalf", "Employer-initiated, with candidate consent first and shared live status for both sides.", "/people-ops/new"],
           ["Ask a previous employer", "Request a shareable reference plus private feedback only you can see.", "/self-request/new"]].map(([t, d, href], idx) => (
           <li key={t} className="card flex h-full flex-col border border-transparent transition hover:border-mint hover:shadow-[0_8px_28px_rgba(8,63,79,0.14)]"><p className="font-head text-3xl font-extrabold text-teal">{idx + 1}</p>
@@ -51,21 +52,22 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
       </ol>
     </section>
 
-    <section id="referee-choices" className="mt-16 scroll-mt-8" aria-label="Referee choices">
-      <h2 className="text-3xl font-bold">Referees choose how to respond</h2>
+    <section id="reference-choices" className="mt-16 scroll-mt-8" aria-label="Reference choices">
+      <h2 className="text-3xl font-bold">Your references choose how to respond <InfoTip /></h2>
+      <p className="mt-2 max-w-2xl font-medium text-teal-deep dark:text-[#BFE6EF]">{REFERENCE_EXPLAINER}</p>
       <p className="mt-2 max-w-2xl text-muted">No account, no password, no chasing. Every path takes about 5 minutes and ends with explicit, scoped consent.</p>
       <div className="mt-6"><RefereeChoices /></div>
     </section>
 
     <section id="for-employers" className="mt-16 scroll-mt-8 rounded-xl2 bg-teal-deep p-6 text-white sm:p-10" aria-label="For employers">
       <h2 className="text-3xl font-bold">For employers: stop chasing references</h2>
-      <p className="mt-3 max-w-2xl text-[#BFE6EF]">Send one request link. See invited, opened, completed, and unreachable status live. Receive a consented, expiring packet with a call guide — no accounts for referees, no spreadsheet archaeology.</p>
+      <p className="mt-3 max-w-2xl text-[#BFE6EF]">Send one request link. See invited, opened, completed, and unreachable status live. Receive a consented, expiring packet with a call guide — no accounts for your references, no spreadsheet archaeology.</p>
       <Link href="/employer/new" className="btn mt-6 !bg-mint !text-teal-deep">Ask a candidate for references</Link>
     </section>
 
     <section id="faq" className="mx-auto mt-16 max-w-3xl scroll-mt-8" aria-label="FAQ">
       <h2 className="text-3xl font-bold">Questions, answered</h2>
-      <p className="mt-2 text-muted">The short version: consent first, no referee accounts, free while in beta.</p>
+      <p className="mt-2 text-muted">The short version: consent first, no accounts for your references, free while in beta.</p>
       <div className="mt-6"><Faq limit={4} /></div>
       <p className="mt-6"><Link className="btn-secondary" href="/faq">See all questions →</Link></p>
       <p className="mt-6 text-muted">Still curious? <Link className="inline-flex min-h-[44px] items-center font-semibold text-teal underline" href="/contact">Contact us</Link> — we read everything.</p>

@@ -39,10 +39,10 @@ const rawTemplates = {
     text: `Your packet is ready to share. Create or copy an expiring share link from your dashboard:\n${p.link}` }),
   employerRequest: (p: { employer: string; role: string; link: string; required: number }) => ({
     subject: `${p.employer} asked for ${p.required} references`,
-    text: `${p.employer} asked you to send ${p.required} professional references for ${p.role}.\n\nShare a ready bench in one tap, or add referees and RefReady sends the invites:\n${p.link}\n\nYou see the same live status the employer sees. Nothing is shared without each referee's consent.` }),
+    text: `${p.employer} asked you to send ${p.required} professional references for ${p.role}.\n\nShare a ready bench in one tap, or add references and RefReady sends the invites:\n${p.link}\n\nYou see the same live status the employer sees. Nothing is shared without each reference's consent.` }),
   bookingConfirmed: (p: { kind: string; when: string; timezone: string }) => ({
     subject: "Reference call booked",
-    text: `Your ${p.kind === "fill_together" ? "fill-it-together call" : "employer reference call"} is booked for ${p.when} (${p.timezone}), about 15 minutes. You can reschedule or cancel from your referee link.` }),
+    text: `Your ${p.kind === "fill_together" ? "fill-it-together call" : "employer reference call"} is booked for ${p.when} (${p.timezone}), about 15 minutes. You can reschedule or cancel from your reference link.` }),
 };
 
 // Every template renders a branded HTML body alongside its plain-text
@@ -97,15 +97,15 @@ export const templates = {
     heading: `${p.employer} asked for ${p.required} references`,
     paragraphs: [
       `${p.employer} asked you to send ${p.required} professional references for ${p.role}.`,
-      "Share a ready bench in one tap, or add referees and RefReady sends the invites.",
+      "Share a ready bench in one tap, or add references and RefReady sends the invites.",
     ],
     cta: { label: "Share your references", href: p.link },
-    note: "You see the same live status the employer sees. Nothing is shared without each referee's consent.",
+    note: "You see the same live status the employer sees. Nothing is shared without each reference's consent.",
   })),
   bookingConfirmed: withHtml(rawTemplates.bookingConfirmed, (p) => ({
     preheader: "Your reference call is booked.",
     heading: "Reference call booked",
     paragraphs: [`Your ${p.kind === "fill_together" ? "fill-it-together call" : "employer reference call"} is booked for ${p.when} (${p.timezone}), about 15 minutes.`],
-    note: "You can reschedule or cancel from your referee link.",
+    note: "You can reschedule or cancel from your reference link.",
   })),
 };

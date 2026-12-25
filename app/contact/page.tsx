@@ -23,7 +23,7 @@ export default function Contact() {
         <h2 className="text-lg font-bold">What to include</h2>
         <ul className="mt-3 list-disc space-y-2 pl-5 text-muted">
           <li>The email address on your RefReady account</li>
-          <li>Your packet or referee link, if the question is about a specific packet</li>
+          <li>Your packet or reference link, if the question is about a specific packet</li>
           <li>What you expected to happen, and what happened instead</li>
         </ul>
         <p className="mt-4 rounded-xl bg-tint p-4 text-sm dark:bg-[#12333F]">

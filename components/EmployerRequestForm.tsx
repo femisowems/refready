@@ -20,6 +20,6 @@ export default function EmployerRequestForm({ kind, sent, candidate, progress }:
       </div>
       <div><label className="label" htmlFor="note">Note to candidate (optional)</label><textarea id="note" name="note" rows={3} className="input" /></div>
       <button className="btn w-full" type="submit">Send reference request</button>
-      <p className="text-sm text-muted">The candidate consents first and sees the same live status you do. Nothing is shared without each referee&apos;s consent.</p>
+      <p className="text-sm text-muted">The candidate consents first and sees the same live status you do. Nothing is shared without each reference&apos;s consent.</p>
     </form></div>);
 }
