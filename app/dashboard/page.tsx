@@ -4,6 +4,7 @@ import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Shell, AppNav, StatusPill, Avatar } from "@/components/ui";
 import { readyCount, daysUntil, deriveQuiet } from "@/lib/domain";
+import DashboardTour from "@/components/DashboardTour";
 export const dynamic = "force-dynamic";
 
 const READINESS_STEPS = [
@@ -21,13 +22,14 @@ function EmptyDashboard({ firstName, email }: { firstName: string | null; email:
         <p className="pill">Free while in beta</p>
         <h1 className="mt-3 text-3xl font-bold sm:text-4xl">Welcome{firstName ? `, ${firstName}` : ""}</h1>
         <p className="mt-2 max-w-xl text-muted">Your next step: create your first packet. Add two primaries and a backup, and RefReady handles invites, consent, nudges, and the expiring share link.</p>
-        <Link href="/packets/new" className="btn mt-5 w-full !px-6 shadow-[0_4px_14px_rgba(14,116,144,0.35)] sm:w-auto">Create your first packet <span aria-hidden="true">→</span></Link>
+        <Link href="/packets/new" data-tour="create" className="btn mt-5 w-full !px-6 shadow-[0_4px_14px_rgba(14,116,144,0.35)] sm:w-auto">Create your first packet <span aria-hidden="true">→</span></Link>
         <p className="mt-3 text-sm text-muted">Signed in as {email}.</p>
+        <DashboardTour />
       </div>
     </section>
 
     <div className="mt-6 grid items-stretch gap-5 lg:grid-cols-2">
-      <section className="card" aria-labelledby="readiness-heading">
+      <section className="card" aria-labelledby="readiness-heading" data-tour="readiness">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 id="readiness-heading" className="text-xl font-bold">Packet readiness</h2>
@@ -46,14 +48,14 @@ function EmptyDashboard({ firstName, email }: { firstName: string | null; email:
         </div>
         <ol className="mt-5 space-y-4">
           {READINESS_STEPS.map((s, i) => (
-            <li key={s.title} className="flex gap-3">
+            <li key={s.title} className="flex gap-3" data-tour={i === 1 ? "referees" : i === 2 ? "share" : undefined}>
               <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 border-teal/40 text-sm font-bold text-teal" aria-hidden>{i + 1}</span>
               <div><p className="font-semibold">{s.title}</p><p className="text-sm text-muted">{s.note}</p></div>
             </li>))}
         </ol>
       </section>
 
-      <section className="card" aria-labelledby="example-heading">
+      <section className="card" aria-labelledby="example-heading" data-tour="example">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h2 id="example-heading" className="text-xl font-bold">See what employers get</h2>
@@ -84,7 +86,7 @@ function EmptyDashboard({ firstName, email }: { firstName: string | null; email:
       </section>
     </div>
 
-    <section className="mt-8" aria-labelledby="other-ways-heading">
+    <section className="mt-8" aria-labelledby="other-ways-heading" data-tour="other">
       <h2 id="other-ways-heading" className="text-lg font-bold">Other ways in</h2>
       <div className="mt-3 grid gap-4 sm:grid-cols-2">
         <article className="card flex items-start gap-4 !p-4">
@@ -94,7 +96,7 @@ function EmptyDashboard({ firstName, email }: { firstName: string | null; email:
           <div className="min-w-0">
             <h3 className="font-bold">Employer asked you?</h3>
             <p className="mt-0.5 text-sm text-muted">Open the link they sent — or start a packet now so your bench is ready to share in one tap.</p>
-            <Link className="btn-secondary mt-3 !px-4 !py-2 text-sm" href="/packets/new" aria-label="Start: Employer asked you for references">Start <span aria-hidden="true">→</span></Link>
+            <Link className="btn-secondary mt-3 !px-4 !py-2 text-sm" href="/packets/new" data-tour="create" aria-label="Start: Employer asked you for references">Start <span aria-hidden="true">→</span></Link>
           </div>
         </article>
         <article className="card flex items-start gap-4 !p-4">
@@ -130,23 +132,24 @@ export default async function Dashboard() {
   return (<Shell nav={<AppNav active="dashboard" />}>
     <h1 className="text-3xl font-bold">Your packets</h1>
     <p className="mt-1 text-muted">Signed in as {user.email}. Free while in beta.</p>
-    <ul className="mt-8 grid gap-5 md:grid-cols-2">{packets.map((p) => {
+    <DashboardTour />
+    <ul className="mt-8 grid gap-5 md:grid-cols-2" data-tour="readiness">{packets.map((p) => {
         const ready = readyCount(p.referees); const days = daysUntil(p.deadline);
-        return (<li key={p.id} className="card">
+        return (<li key={p.id} className="card" data-tour="share">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div><h2 className="text-xl font-bold">{p.employerName} packet</h2>
             <p className="text-sm text-muted">{p.roleTitle}{days !== null ? ` · ${days} days to deadline` : ""}</p></div>
             <span className="pill">{ready} of {p.requiredCount} ready</span></div>
           <div className="mt-4 h-2.5 rounded-full bg-tint"><div className="h-2.5 rounded-full bg-teal" style={{ width: `${Math.min(100, (ready / p.requiredCount) * 100)}%` }} /></div>
-          <ul className="mt-4 space-y-2">{p.referees.filter((r) => r.slot !== "archived").map((r) => (
+          <ul className="mt-4 space-y-2" data-tour="referees">{p.referees.filter((r) => r.slot !== "archived").map((r) => (
             <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
               <span><strong>{r.name}</strong> <span className="text-muted">· {r.slot}</span></span>
               <StatusPill status={deriveQuiet(r.status, r.openedAt ?? r.inviteSentAt)} /></li>))}</ul>
           <Link href={`/packets/${p.id}`} className="btn mt-5">Open packet</Link>
         </li>); })}</ul>
-    <section className="mt-10 grid items-stretch gap-5 md:grid-cols-3">
+    <section className="mt-10 grid items-stretch gap-5 md:grid-cols-3" data-tour="other">
       <article className="card flex h-full flex-col border border-transparent transition hover:border-mint hover:shadow-[0_8px_28px_rgba(8,63,79,0.14)]"><h2 className="font-bold">Ask a previous employer</h2><p className="mb-5 mt-1 text-sm text-muted">Shareable reference plus private feedback only you see.</p><Link className="btn group mt-auto self-start !px-6 shadow-[0_4px_14px_rgba(14,116,144,0.35)] transition hover:shadow-[0_6px_18px_rgba(14,116,144,0.45)] focus-visible:ring-offset-2" href="/self-request/new" aria-label="Start: Ask a previous employer">Start <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span></Link></article>
-      <article className="card flex h-full flex-col border border-transparent transition hover:border-mint hover:shadow-[0_8px_28px_rgba(8,63,79,0.14)]"><h2 className="font-bold">Employer asked you?</h2><p className="mb-5 mt-1 text-sm text-muted">Open the link they sent — or start a packet now so your bench is ready to share in one tap.</p><Link className="btn group mt-auto self-start !px-6 shadow-[0_4px_14px_rgba(14,116,144,0.35)] transition hover:shadow-[0_6px_18px_rgba(14,116,144,0.45)] focus-visible:ring-offset-2" href="/packets/new" aria-label="Start: Employer asked you for references">Start <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span></Link></article>
+      <article className="card flex h-full flex-col border border-transparent transition hover:border-mint hover:shadow-[0_8px_28px_rgba(8,63,79,0.14)]"><h2 className="font-bold">Employer asked you?</h2><p className="mb-5 mt-1 text-sm text-muted">Open the link they sent — or start a packet now so your bench is ready to share in one tap.</p><Link className="btn group mt-auto self-start !px-6 shadow-[0_4px_14px_rgba(14,116,144,0.35)] transition hover:shadow-[0_6px_18px_rgba(14,116,144,0.45)] focus-visible:ring-offset-2" href="/packets/new" data-tour="create" aria-label="Start: Employer asked you for references">Start <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span></Link></article>
       <article className="card flex h-full flex-col border border-transparent transition hover:border-mint hover:shadow-[0_8px_28px_rgba(8,63,79,0.14)]"><h2 className="font-bold">People Ops?</h2><p className="mb-5 mt-1 text-sm text-muted">Send on behalf of a new hire, with candidate consent first.</p><Link className="btn group mt-auto self-start !px-6 shadow-[0_4px_14px_rgba(14,116,144,0.35)] transition hover:shadow-[0_6px_18px_rgba(14,116,144,0.45)] focus-visible:ring-offset-2" href="/people-ops/new" aria-label="Start: People Ops sends on behalf">Start <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span></Link></article>
     </section>
   </Shell>);
