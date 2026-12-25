@@ -64,7 +64,8 @@ export default function Landing() {
     <section id="faq" className="mx-auto mt-16 max-w-3xl scroll-mt-8" aria-label="FAQ">
       <h2 className="text-3xl font-bold">Questions, answered</h2>
       <p className="mt-2 text-muted">The short version: consent first, no referee accounts, free while in beta.</p>
-      <div className="mt-6"><Faq /></div>
+      <div className="mt-6"><Faq limit={4} /></div>
+      <p className="mt-6"><Link className="btn-secondary" href="/faq">See all questions →</Link></p>
       <p className="mt-6 text-muted">Still curious? <Link className="font-semibold text-teal underline" href="/contact">Contact us</Link> — we read everything.</p>
     </section>
   </Shell>);

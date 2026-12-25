@@ -16,7 +16,7 @@ export function Avatar({ name }: { name: string }) {
   return <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teal font-head text-sm font-bold text-white" aria-hidden>{initials}</span>;
 }
 const FOOTER_COLS: [string, [string, string][]][] = [
-  ["Product", [["How it works", "/#how-it-works"], ["For candidates", "/login"], ["For employers", "/#for-employers"], ["People Ops", "/people-ops/new"], ["FAQ", "/#faq"]]],
+  ["Product", [["How it works", "/#how-it-works"], ["For candidates", "/login"], ["For employers", "/#for-employers"], ["People Ops", "/people-ops/new"], ["FAQ", "/faq"]]],
   ["Company", [["About", "/#about"], ["Contact", "/contact"]]],
   ["Legal", [["Privacy", "/privacy"], ["Terms", "/terms"]]],
 ];
