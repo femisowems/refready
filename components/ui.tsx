@@ -52,11 +52,14 @@ export function Shell({ children, nav, footer = "slim" }: { children: React.Reac
       RefReady — free while in beta. Not a background check. Consent-first, expiring links, no referee accounts. Built by StarterDev. <Link className="font-semibold text-teal underline" href="/privacy">Privacy</Link> · <Link className="font-semibold text-teal underline" href="/terms">Terms</Link>
     </footer>)}</div>);
 }
-export function AppNav() {
+export function AppNav({ active }: { active?: "dashboard" | "new-packet" | "settings" } = {}) {
+  const item = (key: typeof active) => key && key === active
+    ? "btn !px-4 !py-2"
+    : "btn-secondary !px-4 !py-2";
   return (<nav className="flex flex-wrap items-center gap-2 text-sm font-semibold" aria-label="App">
-    <Link className="btn-secondary !px-4 !py-2" href="/dashboard">Dashboard</Link>
-    <Link className="btn-secondary !px-4 !py-2" href="/packets/new">New packet</Link>
-    <Link className="btn-secondary !px-4 !py-2" href="/settings">Settings</Link>
+    <Link className={item("dashboard")} href="/dashboard" aria-current={active === "dashboard" ? "page" : undefined}>Dashboard</Link>
+    <Link className={item("new-packet")} href="/packets/new" aria-current={active === "new-packet" ? "page" : undefined}>New packet</Link>
+    <Link className={item("settings")} href="/settings" aria-current={active === "settings" ? "page" : undefined}>Settings</Link>
     <AppAccountMenu />
   </nav>);
 }
