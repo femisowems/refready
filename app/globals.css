@@ -23,3 +23,13 @@ html.reduce-motion * { animation: none !important; transition: none !important; 
 
 .dot-grid { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='2' cy='2' r='2' fill='%230E7490' fill-opacity='0.14'/%3E%3C/svg%3E"); }
 html.dark .dot-grid { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='2' cy='2' r='2' fill='%232DD4BF' fill-opacity='0.16'/%3E%3C/svg%3E"); }
+@keyframes rr-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes rr-drift { 0%,100% { transform: translate(0,0); } 50% { transform: translate(24px,-16px); } }
+@keyframes rr-drift-alt { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-20px,14px); } }
+@keyframes rr-pulse-dot { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .55; transform: scale(.8); } }
+@keyframes rr-slide-in { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: translateX(0); } }
+.rr-float { animation: rr-float 6s ease-in-out infinite; }
+.rr-drift { animation: rr-drift 14s ease-in-out infinite; }
+.rr-drift-alt { animation: rr-drift-alt 18s ease-in-out infinite; }
+.rr-pulse-dot { animation: rr-pulse-dot 2.4s ease-in-out infinite; }
+.rr-slide-in { animation: rr-slide-in .45s ease-out; }

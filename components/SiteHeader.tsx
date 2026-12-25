@@ -1,0 +1,158 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import AccountMenu, { useCurrentUser } from "./AccountMenu";
+
+type Item = [string, string, string];
+const COLUMNS: [string, Item[]][] = [
+  ["For candidates", [
+    ["Build my packet", "Bench of primaries plus a backup, ready before an offer.", "/login"],
+    ["Ask a previous employer", "Shareable reference plus private feedback only you see.", "/self-request/new"],
+    ["Dashboard", "Live status, nudges, and expiring share links.", "/dashboard"],
+  ]],
+  ["For employers", [
+    ["Ask a candidate", "One request link; they share a ready bench.", "/employer/new"],
+    ["People Ops", "Send on behalf, candidate consent first.", "/people-ops/new"],
+    ["The employer packet", "Consented, expiring, with a call guide.", "/#for-employers"],
+  ]],
+  ["For referees", [
+    ["How it works", "Quick taps or short written answers, about 5 minutes.", "/#referee-choices"],
+    ["Fill it together", "15-minute call; they type while you talk.", "/#referee-choices"],
+    ["Book a call", "Skip the form; talk to the employer instead.", "/#referee-choices"],
+  ]],
+];
+
+function ColumnLinks({ items, onNavigate }: { items: Item[]; onNavigate: () => void }) {
+  return (
+    <ul className="space-y-1">
+      {items.map(([label, desc, href]) => (
+        <li key={label}>
+          <Link href={href} onClick={onNavigate}
+            className="flex gap-3 rounded-xl px-3 py-2.5 hover:bg-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:hover:bg-[#12333F]">
+            <span aria-hidden className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-tint text-teal dark:bg-[#12333F]">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 12.5l5 5L20 6.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </span>
+            <span>
+              <span className="block font-head text-sm font-bold text-ink dark:text-[#E6F4F7]">{label}</span>
+              <span className="block text-sm leading-snug text-muted dark:text-[#BFE6EF]">{desc}</span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default function SiteHeader() {
+  const [open, setOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileSection, setMobileSection] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const user = useCurrentUser();
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); setMobileOpen(false); } };
+    const onClick = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClick);
+    return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("mousedown", onClick); };
+  }, []);
+
+  const closeAll = () => { setOpen(false); setMobileOpen(false); };
+
+  return (
+    <div ref={rootRef} className="relative">
+      <header className="flex items-center justify-between gap-3 py-5">
+        <Link href="/" className="flex items-center gap-2 font-head text-xl font-bold" aria-label="RefReady home">
+          <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-teal text-white" aria-hidden>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12.5l5 5L20 6.5" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          </span><span>Ref<span className="text-teal">Ready</span></span></Link>
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
+          <div onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+            <button type="button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}
+              className="flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-2 font-semibold hover:bg-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:hover:bg-[#12333F]">
+              Product
+              <svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" className={`transition-transform ${open ? "rotate-180" : ""}`}><path d="M5 9l7 7 7-7" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
+          </div>
+          <Link href="/#how-it-works" className="flex min-h-[44px] items-center rounded-full px-4 py-2 font-semibold hover:bg-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:hover:bg-[#12333F]">How it works</Link>
+          <Link href="/faq" className="flex min-h-[44px] items-center rounded-full px-4 py-2 font-semibold hover:bg-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:hover:bg-[#12333F]">FAQ</Link>
+          <Link href="/contact" className="flex min-h-[44px] items-center rounded-full px-4 py-2 font-semibold hover:bg-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:hover:bg-[#12333F]">Contact</Link>
+        </nav>
+        <div className="hidden items-center gap-2 lg:flex">
+          {user ? (<>
+            <Link href="/packets/new" className="btn !px-4 !py-2">New packet</Link>
+            <AccountMenu user={user} />
+          </>) : (<>
+            <Link href="/login" className="btn-secondary !px-4 !py-2">Sign in</Link>
+            <Link href="/login" className="btn !px-4 !py-2">Build my packet — free</Link>
+          </>)}
+        </div>
+        <button type="button" aria-expanded={mobileOpen} aria-label={mobileOpen ? "Close menu" : "Open menu"}
+          onClick={() => setMobileOpen(!mobileOpen)}
+          className="grid h-11 w-11 place-items-center rounded-full bg-tint text-teal-deep focus:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:bg-[#12333F] dark:text-[#E6F4F7] lg:hidden">
+          {mobileOpen
+            ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg>
+            : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg>}
+        </button>
+      </header>
+
+      {open && (
+        <div onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}
+          className="absolute inset-x-0 top-full z-40 hidden rounded-[1.5rem] bg-white p-6 shadow-[0_16px_48px_rgba(8,63,79,0.18)] dark:bg-[#102A33] lg:block"
+          role="menu" aria-label="Product">
+          <div className="grid grid-cols-[1fr_1fr_1fr_0.9fr] gap-6">
+            {COLUMNS.map(([title, items]) => (
+              <div key={title}>
+                <h2 className="px-3 font-head text-xs font-bold uppercase tracking-wide text-teal">{title}</h2>
+                <div className="mt-2"><ColumnLinks items={items} onNavigate={closeAll} /></div>
+              </div>
+            ))}
+            <div className="rounded-2xl bg-tint p-5 dark:bg-[#0E2A35]">
+              <p className="pill !bg-white dark:!bg-[#12333F]">Free while in beta</p>
+              <p className="mt-4 font-head text-2xl font-extrabold text-teal-deep dark:text-white">1 of 2 ready</p>
+              <div aria-hidden className="mt-3 h-2 overflow-hidden rounded-full bg-white dark:bg-[#12333F]">
+                <div className="h-full w-1/2 rounded-full bg-mint" />
+              </div>
+              <p className="mt-3 text-sm leading-relaxed text-muted dark:text-[#BFE6EF]">Consent captured, backup on the bench, packet ready to share.</p>
+              <Link href="/login" onClick={closeAll} className="btn mt-4 w-full">Build my packet — free</Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {mobileOpen && (
+        <nav className="mb-4 rounded-[1.5rem] bg-white p-4 shadow-[0_16px_48px_rgba(8,63,79,0.16)] dark:bg-[#102A33] lg:hidden" aria-label="Mobile">
+          {COLUMNS.map(([title, items], i) => (
+            <div key={title} className="border-b border-tint last:border-0 dark:border-[#12333F]">
+              <button type="button" aria-expanded={mobileSection === i}
+                onClick={() => setMobileSection(mobileSection === i ? -1 : i)}
+                className="flex min-h-[52px] w-full items-center justify-between px-3 py-3 text-left font-head font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-teal">
+                {title}
+                <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" className={`transition-transform ${mobileSection === i ? "rotate-180" : ""}`}><path d="M5 9l7 7 7-7" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </button>
+              {mobileSection === i && <div className="pb-3"><ColumnLinks items={items} onNavigate={closeAll} /></div>}
+            </div>
+          ))}
+          <div className="grid gap-1 py-3">
+            {[["How it works", "/#how-it-works"], ["FAQ", "/faq"], ["Contact", "/contact"], ...(user ? [["Dashboard", "/dashboard"], ["Settings & privacy", "/settings"]] : [["Sign in", "/login"]])].map(([label, href]) => (
+              <Link key={label} href={href} onClick={closeAll}
+                className="flex min-h-[52px] items-center rounded-xl px-3 font-head font-bold hover:bg-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:hover:bg-[#12333F]">{label}</Link>
+            ))}
+          </div>
+          {user ? (<>
+            <p className="px-3 pb-2 text-sm text-muted dark:text-[#BFE6EF]">Signed in as {user.email}</p>
+            <Link href="/packets/new" onClick={closeAll} className="btn w-full">New packet</Link>
+            <form action="/api/auth/logout" method="post" className="mt-2">
+              <button type="submit" className="btn-secondary w-full !text-red-600">Sign out</button>
+            </form>
+          </>) : (
+            <Link href="/login" onClick={closeAll} className="btn w-full">Build my packet — free</Link>
+          )}
+        </nav>
+      )}
+    </div>
+  );
+}

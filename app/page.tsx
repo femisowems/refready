@@ -4,17 +4,19 @@ import PacketPreview from "@/components/PacketPreview";
 import RefereeChoices from "@/components/RefereeChoices";
 import Faq from "@/components/Faq";
 
-export default function Landing() {
+export default async function Landing({ searchParams }: { searchParams: Promise<{ signed_out?: string }> }) {
+  const { signed_out } = await searchParams;
   return (<Shell footer="full" nav={<nav className="flex flex-wrap items-center gap-2 text-sm font-semibold">
       <Link className="btn-secondary !px-4 !py-2" href="/employer/new">For employers</Link>
       <Link className="btn-secondary !px-4 !py-2" href="/login">Sign in</Link>
       <Link className="btn !px-4 !py-2" href="/login">Build my packet — free</Link></nav>}>
+    {signed_out && <p role="status" className="mx-auto mb-6 max-w-xl rounded-full bg-tint px-5 py-3 text-center font-semibold text-teal-deep dark:bg-[#12333F] dark:text-[#E6F4F7]">You are signed out. See you soon.</p>}
     <div className="relative">
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[2rem] bg-tint dark:bg-[#0E2A35]">
         <div className="dot-grid absolute inset-0" />
-        <div className="absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#CDE9F1] dark:bg-[#12333F]" />
-        <div className="absolute -right-20 top-40 h-80 w-80 rounded-full bg-mint/25" />
-        <div className="absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-white/70 dark:bg-white/5" />
+        <div className="rr-drift absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#CDE9F1] dark:bg-[#12333F]" />
+        <div className="rr-drift-alt absolute -right-20 top-40 h-80 w-80 rounded-full bg-mint/25" />
+        <div className="rr-drift absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-white/70 dark:bg-white/5" />
       </div>
     <section className="relative mx-auto max-w-3xl px-4 pt-12 text-center sm:pt-16">
       <p className="pill">Free while in beta — no card required</p>
@@ -49,7 +51,7 @@ export default function Landing() {
       </ol>
     </section>
 
-    <section className="mt-16" aria-label="Referee choices">
+    <section id="referee-choices" className="mt-16 scroll-mt-8" aria-label="Referee choices">
       <h2 className="text-3xl font-bold">Referees choose how to respond</h2>
       <p className="mt-2 max-w-2xl text-muted">No account, no password, no chasing. Every path takes about 5 minutes and ends with explicit, scoped consent.</p>
       <div className="mt-6"><RefereeChoices /></div>
