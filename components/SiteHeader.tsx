@@ -57,7 +57,7 @@ export default function SiteHeader() {
   const scheduleClose = () => {
     cancelClose();
     if (pinned) return;
-    closeTimer.current = setTimeout(() => setOpen(false), 300);
+    closeTimer.current = setTimeout(() => setOpen(false), 450);
   };
   const closeMenu = useCallback(() => { cancelClose(); setPinned(false); setOpen(false); }, [cancelClose]);
 
@@ -123,24 +123,43 @@ export default function SiteHeader() {
           role="menu" aria-label="Product">
           {/* Invisible bridge over the header padding so the pointer can travel trigger -> panel */}
           <div aria-hidden className="absolute inset-x-0 -top-8 h-8" />
-          <div className="rounded-[1.5rem] bg-white p-6 shadow-[0_16px_48px_rgba(8,63,79,0.18)] dark:bg-[#102A33]">
-          <div className="grid grid-cols-[1fr_1fr_1fr_0.9fr] gap-6">
-            {COLUMNS.map(([title, items]) => (
-              <div key={title}>
-                <h2 className="px-3 font-head text-xs font-bold uppercase tracking-wide text-teal">{title}</h2>
-                <div className="mt-2"><ColumnLinks items={items} onNavigate={closeAll} /></div>
-              </div>
-            ))}
-            <div className="rounded-2xl bg-tint p-5 dark:bg-[#0E2A35]">
-              <p className="pill !bg-white dark:!bg-[#12333F]">Free while in beta</p>
-              <p className="mt-4 font-head text-2xl font-extrabold text-teal-deep dark:text-white">1 of 2 ready</p>
-              <div aria-hidden className="mt-3 h-2 overflow-hidden rounded-full bg-white dark:bg-[#12333F]">
-                <div className="h-full w-1/2 rounded-full bg-mint" />
-              </div>
-              <p className="mt-3 text-sm leading-relaxed text-muted dark:text-[#BFE6EF]">Consent captured, backup on the bench, packet ready to share.</p>
-              <Link href="/login" onClick={closeAll} className="btn mt-4 w-full">Build my packet — free</Link>
+          <div className="overflow-hidden rounded-[1.5rem] bg-white shadow-[0_16px_48px_rgba(8,63,79,0.18)] dark:bg-[#102A33]">
+            <div className="grid grid-cols-3 gap-6 p-6">
+              {COLUMNS.map(([title, items]) => (
+                <div key={title}>
+                  <h2 className="px-3 font-head text-xs font-bold uppercase tracking-wide text-teal">{title}</h2>
+                  <div className="mt-2"><ColumnLinks items={items} onNavigate={closeAll} /></div>
+                </div>
+              ))}
             </div>
-          </div>
+            {user ? (
+              <div className="flex items-center gap-4 bg-teal-deep px-6 py-4 text-white">
+                <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-mint font-head text-sm font-bold text-teal-deep">
+                  {(user.name ?? user.email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-head font-bold">Welcome back{user.name ? `, ${user.name.split(" ")[0]}` : ""}</p>
+                  <p className="truncate text-sm text-[#BFE6EF]">{user.email}</p>
+                </div>
+                <Link href="/dashboard" onClick={closeAll} className="btn shrink-0 !bg-mint !text-teal-deep hover:!bg-white">Open dashboard</Link>
+                <Link href="/settings" onClick={closeAll} className="shrink-0 rounded-full px-4 py-2.5 font-semibold text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint">Settings</Link>
+                <form action="/api/auth/logout" method="post" className="shrink-0">
+                  <button type="submit" className="rounded-full px-4 py-2.5 font-semibold text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint">Sign out</button>
+                </form>
+              </div>
+            ) : (
+              <div className="flex items-center gap-4 bg-teal-deep px-6 py-4 text-white">
+                <div className="min-w-0 flex-1">
+                  <p className="font-head font-bold">Free while in beta <span className="font-normal text-[#BFE6EF]">— no card required</span></p>
+                  <p className="text-sm text-[#BFE6EF]">Consent captured, backup on the bench, packet ready to share.</p>
+                </div>
+                <div aria-hidden className="hidden w-40 shrink-0 sm:block">
+                  <p className="text-right font-head text-sm font-bold">1 of 2 ready</p>
+                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/20"><div className="h-full w-1/2 rounded-full bg-mint" /></div>
+                </div>
+                <Link href="/login" onClick={closeAll} className="btn shrink-0 !bg-mint !text-teal-deep hover:!bg-white">Build my packet — free</Link>
+              </div>
+            )}
           </div>
         </div>
       )}
