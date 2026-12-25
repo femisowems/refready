@@ -31,7 +31,7 @@ export async function inviteReferee(packetId: string, refereeId: string) {
   const link = appUrl(`/r/${raw}`);
   const t = templates.refereeInvite({ candidate: referee.packet.owner.name ?? referee.packet.owner.email,
     employer: referee.packet.employerName, role: referee.packet.roleTitle, link, note: referee.personalNote ?? undefined });
-  await sendEmail({ to: referee.email, subject: t.subject, text: t.text, template: "referee_invite", refereeId });
+  await sendEmail({ to: referee.email, subject: t.subject, text: t.text, html: t.html, template: "referee_invite", refereeId });
   await db.referee.update({ where: { id: refereeId }, data: { inviteSentAt: new Date(), status: referee.status === "completed" ? "completed" : "invited" } });
   await db.activity.create({ data: { packetId, message: `Invite sent to ${referee.name}` } });
 }
@@ -57,7 +57,7 @@ export async function nudgeReferee(fd: FormData) {
   if (!referee) return;
   const raw = await createToken({ purpose: "referee_invite", refereeId: referee.id, packetId: referee.packetId, days: 21, email: referee.email });
   const t = templates.reminder({ candidate: user.name ?? user.email, employer: referee.packet.employerName, link: appUrl(`/r/${raw}`) });
-  await sendEmail({ to: referee.email, subject: t.subject, text: t.text, template: "reminder", refereeId: referee.id });
+  await sendEmail({ to: referee.email, subject: t.subject, text: t.text, html: t.html, template: "reminder", refereeId: referee.id });
   await db.referee.update({ where: { id: referee.id }, data: { lastNudgeAt: new Date(), nudgeCount: { increment: 1 } } });
   await db.activity.create({ data: { packetId: referee.packetId, message: `Nudge sent to ${referee.name}` } });
   revalidatePath(`/packets/${referee.packetId}`);
@@ -121,7 +121,7 @@ export async function createEmployerRequest(fd: FormData) {
   const progressRaw = await createToken({ purpose: "employer_progress", employerRequestId: reqRow.id, days: 30, email: data.employerEmail });
   const candidateLink = appUrl(`/employer/request/${candidateRaw}`);
   const t = templates.employerRequest({ employer: data.employerName, role: data.roleTitle, link: candidateLink, required: data.requiredCount });
-  await sendEmail({ to: data.candidateEmail, subject: t.subject, text: t.text, template: "employer_request" });
+  await sendEmail({ to: data.candidateEmail, subject: t.subject, text: t.text, html: t.html, template: "employer_request" });
   redirect(`/employer/new?sent=1&candidate=${encodeURIComponent(candidateLink)}&progress=${encodeURIComponent(appUrl(`/employer/request/${progressRaw}`))}`);
 }
 

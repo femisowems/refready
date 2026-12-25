@@ -1,8 +1,9 @@
 import { db } from "./db";
+import { renderEmailHtml } from "./email-template";
 
 // Postmark adapter with console fallback. No token configured => email is
 // logged (dev) and recorded as an EmailEvent with provider "console".
-export async function sendEmail(opts: { to: string; subject: string; text: string; template: string; refereeId?: string }) {
+export async function sendEmail(opts: { to: string; subject: string; text: string; html?: string; template: string; refereeId?: string }) {
   const token = process.env.POSTMARK_SERVER_TOKEN;
   let provider = "console"; let status = "sent"; let detail: string | undefined;
   if (token) {
@@ -11,7 +12,7 @@ export async function sendEmail(opts: { to: string; subject: string; text: strin
       const res = await fetch("https://api.postmarkapp.com/email", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json", "X-Postmark-Server-Token": token },
-        body: JSON.stringify({ From: process.env.POSTMARK_FROM_EMAIL ?? "RefReady <hello@example.com>", To: opts.to, Subject: opts.subject, TextBody: opts.text, MessageStream: "outbound" }),
+        body: JSON.stringify({ From: process.env.POSTMARK_FROM_EMAIL ?? "RefReady <hello@example.com>", To: opts.to, Subject: opts.subject, TextBody: opts.text, ...(opts.html ? { HtmlBody: opts.html } : {}), MessageStream: "outbound" }),
       });
       if (!res.ok) { status = "failed"; detail = `Postmark ${res.status}`; }
     } catch (e) { status = "failed"; detail = String(e); }
@@ -22,7 +23,7 @@ export async function sendEmail(opts: { to: string; subject: string; text: strin
   return { provider, status };
 }
 
-export const templates = {
+const rawTemplates = {
   magicLink: (link: string) => ({ subject: "Your RefReady sign-in link", text: `Sign in to RefReady:\n${link}\n\nThis link expires in 30 minutes and can be used once. If you did not request it, ignore this email.` }),
   refereeInvite: (p: { candidate: string; employer: string; role: string; link: string; note?: string }) => ({
     subject: `${p.candidate} asked you to be a reference`,
@@ -42,4 +43,69 @@ export const templates = {
   bookingConfirmed: (p: { kind: string; when: string; timezone: string }) => ({
     subject: "Reference call booked",
     text: `Your ${p.kind === "fill_together" ? "fill-it-together call" : "employer reference call"} is booked for ${p.when} (${p.timezone}), about 15 minutes. You can reschedule or cancel from your referee link.` }),
+};
+
+// Every template renders a branded HTML body alongside its plain-text
+// fallback; send sites pass both to Postmark (multipart).
+function withHtml<A extends unknown[], T extends { subject: string; text: string }>(
+  make: (...args: A) => T,
+  content: (...args: A) => Parameters<typeof renderEmailHtml>[0],
+) {
+  return (...args: A) => ({ ...make(...args), html: renderEmailHtml(content(...args)) });
+}
+
+export const templates = {
+  magicLink: withHtml(rawTemplates.magicLink, (link: string) => ({
+    preheader: "Your RefReady sign-in link — expires in 30 minutes.",
+    heading: "Sign in to RefReady",
+    paragraphs: ["Tap the button below to sign in. No password to remember."],
+    cta: { label: "Sign in to RefReady", href: link },
+    note: "This link expires in 30 minutes and can be used once. If you did not request it, ignore this email.",
+  })),
+  refereeInvite: withHtml(rawTemplates.refereeInvite, (p) => ({
+    preheader: `${p.candidate} asked you to be a professional reference.`,
+    heading: `${p.candidate} asked you to be a reference`,
+    paragraphs: [
+      `${p.candidate} is a finalist for ${p.role} at ${p.employer} and asked you to be a professional reference.`,
+      ...(p.note ? [`"${p.note}"`] : []),
+      "Choose how: fill a short form yourself (about 5 minutes), fill it together on a call, or book a short call with the employer. No account, no password.",
+    ],
+    cta: { label: "Respond to the request", href: p.link },
+    note: "Nothing is shared without your consent. You can decline from the same link.",
+  })),
+  reminder: withHtml(rawTemplates.reminder, (p) => ({
+    preheader: `A gentle reminder about the reference for ${p.candidate}.`,
+    heading: `Gentle reminder: reference for ${p.candidate}`,
+    paragraphs: [`A quick, polite nudge about the reference for ${p.candidate} (${p.employer}). It takes about 5 minutes, and you choose what is shared.`],
+    cta: { label: "Complete the reference", href: p.link },
+    note: `Can't do it? Declining from the link helps ${p.candidate} activate a backup in time.`,
+  })),
+  bouncedAlert: withHtml(rawTemplates.bouncedAlert, (p) => ({
+    preheader: `The invite to ${p.referee} bounced.`,
+    heading: `Reference invite bounced: ${p.referee}`,
+    paragraphs: [`The invite to ${p.referee} <${p.email}> bounced. Check the address in your dashboard or activate your backup so your packet stays on track.`],
+    cta: { label: "Open your dashboard", href: "https://refready.starterdev.com/dashboard" },
+  })),
+  packetReady: withHtml(rawTemplates.packetReady, (p) => ({
+    preheader: `Your ${p.employer} reference packet is ready.`,
+    heading: `Your ${p.employer} packet is ready`,
+    paragraphs: ["Your packet is ready to share. Create or copy an expiring share link from your dashboard."],
+    cta: { label: "View your packet", href: p.link },
+  })),
+  employerRequest: withHtml(rawTemplates.employerRequest, (p) => ({
+    preheader: `${p.employer} asked for ${p.required} professional references.`,
+    heading: `${p.employer} asked for ${p.required} references`,
+    paragraphs: [
+      `${p.employer} asked you to send ${p.required} professional references for ${p.role}.`,
+      "Share a ready bench in one tap, or add referees and RefReady sends the invites.",
+    ],
+    cta: { label: "Share your references", href: p.link },
+    note: "You see the same live status the employer sees. Nothing is shared without each referee's consent.",
+  })),
+  bookingConfirmed: withHtml(rawTemplates.bookingConfirmed, (p) => ({
+    preheader: "Your reference call is booked.",
+    heading: "Reference call booked",
+    paragraphs: [`Your ${p.kind === "fill_together" ? "fill-it-together call" : "employer reference call"} is booked for ${p.when} (${p.timezone}), about 15 minutes.`],
+    note: "You can reschedule or cancel from your referee link.",
+  })),
 };

@@ -67,7 +67,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
     const booking = await db.booking.create({ data: { refereeId: referee.id, kind: b.bookingKind,
       startsAt: new Date(b.startsAt), timezone: b.timezone ?? "America/Toronto" } });
     const t = templates.bookingConfirmed({ kind: b.bookingKind, when: booking.startsAt.toLocaleString(), timezone: booking.timezone });
-    await sendEmail({ to: referee.email, subject: t.subject, text: t.text, template: "booking_confirmed", refereeId: referee.id });
+    await sendEmail({ to: referee.email, subject: t.subject, text: t.text, html: t.html, template: "booking_confirmed", refereeId: referee.id });
     await db.activity.create({ data: { packetId: referee.packetId, message: `${referee.name} booked a ${b.bookingKind === "fill_together" ? "fill-together" : "employer"} call` } });
     return NextResponse.json({ ok: true, booking });
   }
@@ -100,7 +100,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
       company: b.confirmedCompany || referee.company, phone: b.confirmedPhone || referee.phone } });
     await db.activity.create({ data: { packetId: referee.packetId, message: `${referee.name} completed their reference` } });
     const t = templates.packetReady({ employer: referee.packet.employerName, link: appUrl(`/packets/${referee.packetId}`) });
-    await sendEmail({ to: referee.packet.owner.email, subject: `${referee.name} completed their reference`, text: t.text, template: "referee_completed", refereeId: referee.id });
+    await sendEmail({ to: referee.packet.owner.email, subject: `${referee.name} completed their reference`, text: t.text, html: t.html, template: "referee_completed", refereeId: referee.id });
   }
   return NextResponse.json({ ok: true });
 }
