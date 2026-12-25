@@ -1,7 +1,7 @@
 import { Shell } from "@/components/ui";
 export const metadata = { title: "Terms — RefReady" };
 export default function Terms() {
-  return (<Shell><section className="mx-auto mt-10 max-w-2xl space-y-4">
+  return (<Shell footer="full"><section className="mx-auto mt-10 max-w-2xl space-y-4">
     <h1 className="text-3xl font-bold">Terms</h1>
     <p className="text-muted">RefReady is a free beta by StarterDev. Using it means agreeing to the plain terms below.</p>
     <h2 className="text-xl font-bold">The service</h2>

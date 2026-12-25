@@ -20,3 +20,6 @@ html.high-contrast body { @apply bg-white text-black; }
 html.high-contrast .card, html.high-contrast .input, html.high-contrast .pill { @apply border-2 border-black; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 html.reduce-motion * { animation: none !important; transition: none !important; }
+
+.dot-grid { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='2' cy='2' r='2' fill='%230E7490' fill-opacity='0.14'/%3E%3C/svg%3E"); }
+html.dark .dot-grid { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='2' cy='2' r='2' fill='%232DD4BF' fill-opacity='0.16'/%3E%3C/svg%3E"); }

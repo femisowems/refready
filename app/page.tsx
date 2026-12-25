@@ -11,11 +11,18 @@ const FAQS = [
   ["What if a referee goes quiet?", "RefReady nudges politely, flags bounced emails immediately, and keeps a consented backup on the bench so one quiet referee cannot sink an offer."],
 ];
 export default function Landing() {
-  return (<Shell nav={<nav className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+  return (<Shell footer="full" nav={<nav className="flex flex-wrap items-center gap-2 text-sm font-semibold">
       <Link className="btn-secondary !px-4 !py-2" href="/employer/new">For employers</Link>
       <Link className="btn-secondary !px-4 !py-2" href="/login">Sign in</Link>
       <Link className="btn !px-4 !py-2" href="/login">Build my packet — free</Link></nav>}>
-    <section className="mx-auto max-w-3xl pt-10 text-center sm:pt-16">
+    <div className="relative">
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[2rem] bg-tint dark:bg-[#0E2A35]">
+        <div className="dot-grid absolute inset-0" />
+        <div className="absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#CDE9F1] dark:bg-[#12333F]" />
+        <div className="absolute -right-20 top-40 h-80 w-80 rounded-full bg-mint/25" />
+        <div className="absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-white/70 dark:bg-white/5" />
+      </div>
+    <section className="relative mx-auto max-w-3xl px-4 pt-12 text-center sm:pt-16">
       <p className="pill">Free while in beta — no card required</p>
       <h1 className="mt-5 text-4xl font-extrabold leading-tight sm:text-6xl">References, <span className="text-teal">ready</span> before they ask.</h1>
       <p className="mx-auto mt-5 max-w-2xl text-lg text-muted">Collect consent, correct contact details, availability, and a backup reference — then share one expiring packet your employer can actually use.</p>
@@ -25,16 +32,17 @@ export default function Landing() {
       </div>
       <p className="mt-4 text-sm text-muted">No referee account. No public profile. You control who sees what, and for how long.</p>
     </section>
-    <div className="mx-auto mt-12 max-w-4xl"><PacketPreview /></div>
+    <div className="relative mx-auto mt-12 max-w-4xl px-4 pb-14"><PacketPreview /></div>
+    </div>
 
-    <section className="mt-16 grid gap-6 md:grid-cols-3" aria-label="The scramble">
+    <section id="about" className="mt-16 grid scroll-mt-8 gap-6 md:grid-cols-3" aria-label="The scramble">
       {[["Named, but never asked", "Consent is captured first, scoped to the employer and role — never assumed."],
         ["Wrong number, old email", "Referees confirm their own listing details. Bounces alert you immediately."],
         ["One goes quiet", "Polite nudges, honest status, and a consented backup ready to activate."]].map(([t, d]) => (
-        <article key={t} className="card"><h2 className="text-lg font-bold">{t}</h2><p className="mt-2 text-muted">{d}</p></article>))}
+        <article key={t} className="card !bg-tint dark:!bg-[#102A33]"><h2 className="text-lg font-bold">{t}</h2><p className="mt-2 text-muted">{d}</p></article>))}
     </section>
 
-    <section className="mt-16" aria-label="How it works">
+    <section id="how-it-works" className="mt-16 scroll-mt-8 rounded-[2rem] bg-tint p-6 dark:bg-[#0E2A35] sm:p-10" aria-label="How it works">
       <h2 className="text-3xl font-bold">One packet, four doors in</h2>
       <ol className="mt-6 grid gap-6 md:grid-cols-2">
         {[["Candidate prepares ahead", "Build a bench of primaries plus a backup before an offer lands.", "/login"],
@@ -53,16 +61,16 @@ export default function Landing() {
       <div className="mt-6"><RefereeChoices /></div>
     </section>
 
-    <section className="mt-16 rounded-xl2 bg-teal-deep p-6 text-white sm:p-10" aria-label="For employers">
+    <section id="for-employers" className="mt-16 scroll-mt-8 rounded-xl2 bg-teal-deep p-6 text-white sm:p-10" aria-label="For employers">
       <h2 className="text-3xl font-bold">For employers: stop chasing references</h2>
       <p className="mt-3 max-w-2xl text-[#BFE6EF]">Send one request link. See invited, opened, completed, and unreachable status live. Receive a consented, expiring packet with a call guide — no accounts for referees, no spreadsheet archaeology.</p>
       <Link href="/employer/new" className="btn mt-6 !bg-mint !text-teal-deep">Ask a candidate for references</Link>
     </section>
 
-    <section className="mx-auto mt-16 max-w-3xl" aria-label="FAQ">
+    <section id="faq" className="mx-auto mt-16 max-w-3xl scroll-mt-8" aria-label="FAQ">
       <h2 className="text-3xl font-bold">Questions</h2>
       <div className="mt-6 space-y-3">{FAQS.map(([q, a]) => (
-        <details key={q} className="card"><summary className="cursor-pointer font-bold">{q}</summary>
+        <details key={q} className="card !bg-tint dark:!bg-[#102A33]"><summary className="cursor-pointer font-bold">{q}</summary>
         <p className="mt-2 text-muted">{a}</p></details>))}</div>
     </section>
   </Shell>);
