@@ -49,7 +49,7 @@ export default function Landing() {
       </ol>
     </section>
 
-    <section className="mt-16" aria-label="Referee choices">
+    <section id="referee-choices" className="mt-16 scroll-mt-8" aria-label="Referee choices">
       <h2 className="text-3xl font-bold">Referees choose how to respond</h2>
       <p className="mt-2 max-w-2xl text-muted">No account, no password, no chasing. Every path takes about 5 minutes and ends with explicit, scoped consent.</p>
       <div className="mt-6"><RefereeChoices /></div>
