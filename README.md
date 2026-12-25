@@ -19,18 +19,18 @@
 
 ---
 
-Reference checks fail in boring, preventable ways, usually at offer stage under deadline: a referee who was named but never asked, a wrong number or dead email nobody notices, one person going quiet with no backup, and candidate, referees, and People Ops each holding a different picture of what's done. RefReady fixes the readiness problem — one **packet** per employer and role, built around scoped consent, confirmed contact details, a consented backup, and honest shared status. It is not a background check, a public endorsement wall, or a score; labels say exactly what was confirmed.
+Reference checks fail in boring, preventable ways, usually at offer stage under deadline: a reference who was named but never asked, a wrong number or dead email nobody notices, one person going quiet with no backup, and candidate, references, and People Ops each holding a different picture of what's done. RefReady fixes the readiness problem — one **packet** per employer and role, built around scoped consent, confirmed contact details, a consented backup, and honest shared status. It is not a background check, a public endorsement wall, or a score; labels say exactly what was confirmed.
 
 ## Features
 
 **Candidate**
-- Email magic-link sign-in (no password); dashboard with readiness (`1 of 2 ready`), checklist, and per-referee status
-- Build a bench of primaries plus a backup; nudge quiet referees, activate the backup in one tap
+- Email magic-link sign-in (no password); dashboard with readiness (`1 of 2 ready`), checklist, and per-reference status
+- Build a bench of primaries plus a backup; nudge quiet references, activate the backup in one tap
 - Expiring, revocable share links (7/14/30 days) with view counts
 - Self-request to a previous employer, with private feedback only the candidate sees
 - Settings: accessibility (dark, large text, high contrast, reduced motion), consent receipts, JSON export, account deletion
 
-**Referee — no account, just a secure expiring link**
+**Your references — no account, just a secure expiring link**
 - Choose how to respond: **Quick taps** (~15 questions), **Short & written** (~5 questions), **fill it together on a call**, or **book the employer call** — about 5 minutes either way
 - Confirm their own listing details (title, best email/phone, availability, timezone); switch form styles mid-way without losing answers; autosave
 - Scoped consent (this employer, this role, this contact method) with typed signature; polite decline notifies the candidate
@@ -46,12 +46,12 @@ Reference checks fail in boring, preventable ways, usually at offer stage under 
 
 ## How it works
 
-1. **Candidate** creates a packet (employer, role, count, deadline) and adds referees — or an employer sends them a request link.
-2. **Referees** open their link, confirm details, pick a response style, and give scoped consent. No account, no password.
+1. **Candidate** creates a packet (employer, role, count, deadline) and adds references — or an employer sends them a request link.
+2. **Your references** open their link, confirm details, pick a response style, and give scoped consent. No account, no password.
 3. **RefReady** tracks status (invited → opened → consented → completed, plus quiet/bounced/declined), nudges, and surfaces backup activation when someone stalls.
 4. **Employer** receives one expiring packet link with who to call, what's confirmed, and a call guide. The candidate can revoke it anytime.
 
-Private feedback from a previous employer never enters a packet unless the referee explicitly opts in, and reusing a bench always re-asks consent for the new employer — never silently re-shared.
+Private feedback from a previous employer never enters a packet unless they explicitly opt in, and reusing a bench always re-asks consent for the new employer — never silently re-shared.
 
 ## Quick start
 
@@ -68,7 +68,7 @@ npm run db:seed             # fictional demo data
 npm run dev                 # http://localhost:3000
 ```
 
-Sign in at `/login` as `jordan.ellis@example.com`. With no Postmark token set, the login page shows your magic link directly (dev only) and emails are logged to the server console. The seed creates a Northwind Health packet at **1 of 2 ready** — try nudging the quiet referee, activating the backup, and sharing the packet.
+Sign in at `/login` as `jordan.ellis@example.com`. With no Postmark token set, the login page shows your magic link directly (dev only) and emails are logged to the server console. The seed creates a Northwind Health packet at **1 of 2 ready** — try nudging the quiet reference, activating the backup, and sharing the packet.
 
 ## Environment variables
 
@@ -96,7 +96,7 @@ One full-stack codebase serves the landing page, candidate app, referee/employer
 ```text
 app/            Landing, login, dashboard, packets, employer/People Ops flows,
                 referee (/r/[token]), packet (/packet/[token]), settings, api/
-components/     Logo, pills, packet preview, referee choice cards, preferences
+components/     Logo, pills, packet preview, reference choice cards, preferences
 lib/            domain.ts (status/consent rules), tokens, auth, email,
                 questions, rate-limit, db
 prisma/         schema.prisma + seed.ts (fictional demo data)
@@ -121,7 +121,7 @@ Production runs on **Vercel** at [refready.starterdev.com](https://refready.star
 
 ## Security & privacy
 
-Candidates use single-use magic links and httpOnly session cookies; referees and employers use capability tokens stored only as SHA-256 hashes, scoped by purpose and expiry, revocable anytime. Consent is scoped per employer/role and recorded as receipts; candidates can export or delete all their data. RefReady confirms contact + consent + availability — **not identity** — and is not a background check. See [SECURITY.md](SECURITY.md) to report vulnerabilities privately.
+Candidates use single-use magic links and httpOnly session cookies; references and employers use capability tokens stored only as SHA-256 hashes, scoped by purpose and expiry, revocable anytime. Consent is scoped per employer/role and recorded as receipts; candidates can export or delete all their data. RefReady confirms contact + consent + availability — **not identity** — and is not a background check. See [SECURITY.md](SECURITY.md) to report vulnerabilities privately.
 
 ## Status & roadmap
 
@@ -139,4 +139,4 @@ Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for setup, the 
 
 [MIT](LICENSE) © 2026 Femi Sowemimo / StarterDev.
 
-Built by **StarterDev** — out of a real offer-stage reference scramble: an unreachable referee, a missing phone number, and no shared status.
+Built by **StarterDev** — out of a real offer-stage reference scramble: an unreachable reference, a missing phone number, and no shared status.

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Shell } from "@/components/ui";
 import Faq from "@/components/Faq";
+import InfoTip from "@/components/InfoTip";
 
 export const metadata = { title: "FAQ — RefReady" };
 
@@ -13,11 +14,12 @@ export default function FaqPage() {
       <div className="relative">
         <p className="pill">Free while in beta</p>
         <h1 className="mt-5 text-4xl font-extrabold sm:text-5xl">Questions, <span className="text-teal">answered</span></h1>
-        <p className="mx-auto mt-4 max-w-xl text-lg text-muted">Consent first, no referee accounts, honest status — here is how RefReady works.</p>
+        <p className="mx-auto mt-4 max-w-xl text-lg text-muted">Consent first, no accounts for your references, honest status — here is how RefReady works.</p>
       </div>
     </section>
 
     <section className="mx-auto mt-12 max-w-3xl" aria-label="Frequently asked questions">
+      <p className="mb-4 flex items-center font-head font-bold">What is a reference? <InfoTip /></p>
       <Faq />
     </section>
 

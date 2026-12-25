@@ -3,21 +3,21 @@ import { useState } from "react";
 
 const FAQS: [string, string][] = [
   ["Is RefReady a background check?",
-   "No. RefReady confirms contact details, consent, and availability directly with each referee — nothing more. Employers still run their own reference process, and every badge says exactly what was confirmed."],
-  ["Do my referees need an account?",
-   "No account, no password, ever. Referees open a secure, expiring link, choose how to respond, and consent to exactly what gets shared."],
-  ["How long does it take a referee?",
+   "Your references are the people who'll vouch for your work — usually a former manager, client, or senior teammate, and we ask their permission first. RefReady confirms contact details, consent, and availability directly with each reference — nothing more. Employers still run their own reference process, and every badge says exactly what was confirmed."],
+  ["Do my references need an account?",
+   "No account, no password, ever. They open a secure, expiring link, choose how to respond, and consent to exactly what gets shared."],
+  ["How long does it take them?",
    "About 5 minutes. They can tap through quick questions, write short answers, fill it in together with you on a call, or book a short call with the employer instead."],
   ["What does it cost?",
-   "Free while in beta — no card required. If pricing comes later, referees and employers will still never pay to open a shared packet."],
+   "Free while in beta — no card required. If pricing comes later, your references and employers will still never pay to open a shared packet."],
   ["Who sees what?",
-   "You see live status. The employer sees only what each referee consented to share, through an expiring, revocable link. Private feedback to you never enters a packet unless the referee explicitly opts in."],
+   "You see live status. The employer sees only what each reference consented to share, through an expiring, revocable link. Private feedback to you never enters a packet unless they explicitly opt in."],
   ["Can I reuse my packet for another employer?",
    "Yes — your bench carries over, but consent is re-confirmed per employer and role before anything is shared again. Reuse never silently re-shares."],
-  ["What if a referee goes quiet?",
-   "RefReady nudges politely, flags bounced emails immediately, and keeps a consented backup on the bench — so one quiet referee cannot sink an offer."],
+  ["What if a reference goes quiet?",
+   "RefReady nudges politely, flags bounced emails immediately, and keeps a consented backup on the bench — so one quiet reference cannot sink an offer."],
   ["What if the employer wants a call?",
-   "Referees can book a 15-minute call with the employer from their link, with timezone-explicit times. The packet includes a call guide so the conversation stays focused."],
+   "Your references can book a 15-minute call with the employer from their link, with timezone-explicit times. The packet includes a call guide so the conversation stays focused."],
 ];
 
 export default function Faq({ limit }: { limit?: number } = {}) {

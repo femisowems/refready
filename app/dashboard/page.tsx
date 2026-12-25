@@ -5,12 +5,13 @@ import { db } from "@/lib/db";
 import { Shell, AppNav, StatusPill, Avatar } from "@/components/ui";
 import { readyCount, daysUntil, deriveQuiet } from "@/lib/domain";
 import DashboardTour from "@/components/DashboardTour";
+import InfoTip, { REFERENCE_EXPLAINER } from "@/components/InfoTip";
 export const dynamic = "force-dynamic";
 
 const READINESS_STEPS = [
   { title: "Create your first packet", note: "Name the employer and role — about two minutes." },
-  { title: "Add two primaries and a backup", note: "RefReady sends the invites and handles consent." },
-  { title: "Share the expiring link", note: "The employer opens one consented packet. No referee accounts." },
+  { title: "Add your references — two primaries and a backup", note: "RefReady sends the invites and handles consent." },
+  { title: "Share the expiring link", note: "The employer opens one consented packet. No accounts for your references." },
 ];
 
 function EmptyDashboard({ firstName, email }: { firstName: string | null; email: string }) {
@@ -32,8 +33,8 @@ function EmptyDashboard({ firstName, email }: { firstName: string | null; email:
       <section className="card" aria-labelledby="readiness-heading" data-tour="readiness">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 id="readiness-heading" className="text-xl font-bold">Packet readiness</h2>
-            <p className="mt-1 text-sm text-muted">Three steps to references that are ready before they ask.</p>
+            <h2 id="readiness-heading" className="text-xl font-bold">Packet readiness <InfoTip /></h2>
+            <p className="mt-1 text-sm text-muted">Three steps to references that are ready before they ask. {REFERENCE_EXPLAINER}</p>
           </div>
           <div className="relative grid h-16 w-16 shrink-0 place-items-center" role="img" aria-label="0 of 3 readiness steps done">
             <svg viewBox="0 0 64 64" className="h-16 w-16 -rotate-90" aria-hidden>
@@ -81,7 +82,7 @@ function EmptyDashboard({ firstName, email }: { firstName: string | null; email:
                 <StatusPill status="completed" />
               </li>))}
           </ul>
-          <p className="mt-4 text-sm text-muted">Consent re-confirmed for Northwind Health. Honest status, expiring link, no referee accounts.</p>
+          <p className="mt-4 text-sm text-muted">Consent re-confirmed for Northwind Health. Honest status, expiring link, no accounts for your references.</p>
         </div>
       </section>
     </div>
