@@ -6,7 +6,7 @@ import InfoTip from "@/components/InfoTip";
 export const dynamic = "force-dynamic";
 export default async function NewPacket() {
   const user = await currentUser(); if (!user) redirect("/login");
-  return (<Shell nav={<AppNav active="new-packet" />}><section className="mx-auto mt-6 max-w-xl">
+  return (<Shell nav={<AppNav />}><section className="mx-auto mt-6 max-w-xl">
     <h1 className="text-3xl font-bold">Create a packet</h1>
     <p className="mt-1 text-muted">One packet per employer and role. Consent is scoped to exactly this.</p>
     <form action={createPacket} className="card mt-6 space-y-4">

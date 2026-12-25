@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { STATUS_LABEL } from "@/lib/domain";
 import SiteHeader from "./SiteHeader";
-import AppHeader, { type AppNavActive } from "./AppHeader";
+import AppHeader from "./AppHeader";
 
 export function Logo() {
   return (<Link href="/" className="flex min-h-[44px] w-fit items-center gap-2 font-head text-xl font-bold" aria-label="RefReady home">
@@ -78,6 +78,6 @@ export function Shell({ children, nav, footer = "slim" }: { children: React.Reac
       <p className="mt-1 flex flex-wrap items-center gap-x-2"><Link className="inline-flex min-h-[44px] items-center font-semibold text-teal underline" href="/privacy">Privacy</Link><span aria-hidden>·</span><Link className="inline-flex min-h-[44px] items-center font-semibold text-teal underline" href="/terms">Terms</Link></p>
     </footer>)}</div>);
 }
-export function AppNav({ active }: { active?: AppNavActive } = {}) {
-  return <AppHeader active={active} />;
+export function AppNav() {
+  return <AppHeader />;
 }
