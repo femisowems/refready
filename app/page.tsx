@@ -2,14 +2,8 @@ import Link from "next/link";
 import { Shell } from "@/components/ui";
 import PacketPreview from "@/components/PacketPreview";
 import RefereeChoices from "@/components/RefereeChoices";
+import Faq from "@/components/Faq";
 
-const FAQS = [
-  ["Is RefReady a background check?", "No. RefReady confirms contact details, consent, and availability directly with each referee. Employers still run their own reference process. Badges say exactly what was confirmed — nothing more."],
-  ["Do referees need an account?", "No. Referees open a secure, expiring link, choose how to respond (quick form, written form, fill-it-together call, or employer call), and consent to exactly what is shared. No password, ever."],
-  ["What does it cost?", "Free while in beta — no card required. Pricing may come later; referees and employers never pay to open a shared packet."],
-  ["Who sees what?", "The candidate sees live status. The employer sees only what each referee consented to share, through an expiring, revocable link. Private feedback to the candidate never enters a packet unless the referee explicitly opts in."],
-  ["What if a referee goes quiet?", "RefReady nudges politely, flags bounced emails immediately, and keeps a consented backup on the bench so one quiet referee cannot sink an offer."],
-];
 export default function Landing() {
   return (<Shell footer="full" nav={<nav className="flex flex-wrap items-center gap-2 text-sm font-semibold">
       <Link className="btn-secondary !px-4 !py-2" href="/employer/new">For employers</Link>
@@ -68,10 +62,10 @@ export default function Landing() {
     </section>
 
     <section id="faq" className="mx-auto mt-16 max-w-3xl scroll-mt-8" aria-label="FAQ">
-      <h2 className="text-3xl font-bold">Questions</h2>
-      <div className="mt-6 space-y-3">{FAQS.map(([q, a]) => (
-        <details key={q} className="card !bg-tint dark:!bg-[#102A33]"><summary className="cursor-pointer font-bold">{q}</summary>
-        <p className="mt-2 text-muted">{a}</p></details>))}</div>
+      <h2 className="text-3xl font-bold">Questions, answered</h2>
+      <p className="mt-2 text-muted">The short version: consent first, no referee accounts, free while in beta.</p>
+      <div className="mt-6"><Faq /></div>
+      <p className="mt-6 text-muted">Still curious? <Link className="font-semibold text-teal underline" href="/contact">Contact us</Link> — we read everything.</p>
     </section>
   </Shell>);
 }
