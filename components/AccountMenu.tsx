@@ -33,7 +33,8 @@ export default function AccountMenu({ user }: { user: User }) {
   }, []);
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative"
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false); }}>
       <button type="button" aria-expanded={open} aria-haspopup="true" aria-label="Account menu"
         onClick={() => setOpen(!open)}
         className="flex min-h-[44px] items-center gap-2 rounded-full bg-tint py-1.5 pl-1.5 pr-4 font-semibold text-teal-deep hover:bg-[#D3EAF0] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:bg-[#12333F] dark:text-[#E6F4F7]">
@@ -43,7 +44,8 @@ export default function AccountMenu({ user }: { user: User }) {
       </button>
       {open && (
         <div role="menu" aria-label="Account"
-          className="absolute right-0 top-full z-50 mt-2 w-72 rounded-2xl bg-white p-2 shadow-[0_16px_48px_rgba(8,63,79,0.20)] dark:bg-[#102A33]">
+          className="absolute right-0 top-full z-50 w-72 pt-2">
+          <div className="rounded-2xl bg-white p-2 shadow-[0_16px_48px_rgba(8,63,79,0.20)] dark:bg-[#102A33]">
           <div className="px-3 py-2.5">
             <p className="truncate font-head font-bold">{user.name ?? "Your account"}</p>
             <p className="truncate text-sm text-muted dark:text-[#BFE6EF]">{user.email}</p>
@@ -60,6 +62,7 @@ export default function AccountMenu({ user }: { user: User }) {
               Sign out
             </button>
           </form>
+          </div>
         </div>
       )}
     </div>
