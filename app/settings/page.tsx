@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -23,7 +24,8 @@ export default async function Settings() {
         <li key={c.id}>{c.referee.name} · {c.scope.replaceAll("_", " ")} · {c.employerName} · {c.granted ? "granted" : "not granted"} {c.grantedAt.toLocaleDateString()}{c.revokedAt ? " · revoked" : ""}</li>))}</ul>}</section>
     <section className="card"><h2 className="font-bold">Your data</h2>
       <p className="mt-1 text-sm text-muted">Export everything RefReady holds about you as JSON.</p>
-      <a href="/api/export" className="btn-secondary mt-4">Download JSON export</a></section>
+      <a href="/api/export" className="btn-secondary mt-4">Download JSON export</a>
+      <p className="mt-4 text-sm text-muted">Read our <Link className="font-semibold text-teal underline" href="/privacy">Privacy</Link> and <Link className="font-semibold text-teal underline" href="/terms">Terms</Link>.</p></section>
     <form action={deleteAccount} className="card space-y-3"><h2 className="font-bold text-red-600">Delete account</h2>
       <p className="text-sm text-muted">Permanently deletes your account, packets, referees, and share links. Type DELETE to confirm.</p>
       <input name="confirm" className="input" placeholder="DELETE" aria-label="Type DELETE to confirm" />
