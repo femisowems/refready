@@ -52,6 +52,17 @@ export default function DashboardTour() {
   }, []);
 
   useEffect(() => {
+    const onStart = () => start();
+    window.addEventListener("refready:start-tour", onStart);
+    if (new URLSearchParams(window.location.search).get("tour") === "1") {
+      const t = setTimeout(start, 50);
+      window.history.replaceState(null, "", window.location.pathname);
+      return () => { clearTimeout(t); window.removeEventListener("refready:start-tour", onStart); };
+    }
+    return () => window.removeEventListener("refready:start-tour", onStart);
+  }, [start]);
+
+  useEffect(() => {
     if (step === null) return;
     const s = available[step]; if (!s) return;
     const el = document.querySelector(`[data-tour="${s.target}"]`);
@@ -95,22 +106,33 @@ export default function DashboardTour() {
 
   return (<>
     {prompt && step === null && (
-      <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-white/80 p-3 dark:bg-[#102A33]" role="region" aria-label="Dashboard tour">
-        <p className="text-sm font-semibold">New here? Take a 30-second tour</p>
-        <button type="button" onClick={start} className="btn !px-4 !py-2 text-sm">Take the tour</button>
-        <button type="button" onClick={() => { persist("dismissed"); setPrompt(false); }} className="btn-secondary !px-4 !py-2 text-sm">Maybe later</button>
+      <div className="relative mt-4 flex w-fit max-w-full flex-col gap-2 rounded-2xl bg-white/85 py-2.5 pl-3 pr-11 shadow-[0_2px_12px_rgba(8,63,79,0.08)] dark:bg-[#102A33] sm:flex-row sm:items-center sm:gap-3 sm:rounded-full sm:py-1.5" role="region" aria-label="Dashboard tour">
+        <p className="flex items-center gap-2 text-sm font-semibold">
+          <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-tint text-teal dark:bg-[#12333F]">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/></svg>
+          </span>
+          New here? 30-second tour
+        </p>
+        <div className="flex w-full flex-col gap-1.5 min-[430px]:flex-row min-[430px]:items-center sm:w-auto">
+          <button type="button" onClick={start} className="btn w-full !min-h-[36px] !px-3.5 !py-1.5 text-sm sm:w-auto">Take tour</button>
+          <button type="button" onClick={() => { persist("dismissed"); setPrompt(false); }} className="inline-flex min-h-[36px] w-full items-center justify-center px-2 text-sm font-semibold text-muted underline-offset-4 hover:text-teal-deep hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal sm:w-auto">Maybe later</button>
+        </div>
+        <button type="button" aria-label="Dismiss tour prompt" onClick={() => { persist("dismissed"); setPrompt(false); }}
+          className="absolute right-1 top-1 grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-tint hover:text-teal-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:hover:bg-[#12333F] sm:top-1/2 sm:-translate-y-1/2">
+          <svg aria-hidden width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg>
+        </button>
       </div>)}
     {!prompt && step === null && (
-      <button ref={replayRef} type="button" onClick={start} className="mt-3 text-sm font-semibold text-teal underline underline-offset-2 hover:text-teal-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal">Take the tour</button>)}
+      <button ref={replayRef} type="button" onClick={start} className="mt-1 inline-flex min-h-[44px] items-center text-sm font-semibold text-teal underline underline-offset-2 hover:text-teal-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal">Take the tour</button>)}
     {prompt && step === null && <button ref={replayRef} type="button" onClick={start} className="sr-only">Take the tour</button>}
 
     {current && step !== null && rect && (<>
       <div aria-hidden className="pointer-events-none fixed z-40 rounded-xl2 border-[3px] border-mint"
-        style={{ top: rect.top - pad, left: rect.left - pad, width: rect.width + pad * 2, height: rect.height + pad * 2, boxShadow: "0 0 0 9999px rgba(8,63,79,0.55)" }} />
+        style={{ top: rect.top - pad, left: Math.max(2, rect.left - pad), width: Math.min(rect.width + pad * 2, window.innerWidth - 4), height: rect.height + pad * 2, boxShadow: "0 0 0 9999px rgba(8,63,79,0.55)" }} />
       {extraRect && <div aria-hidden className="pointer-events-none fixed z-40 rounded-xl border-[3px] border-mint"
-        style={{ top: extraRect.top - pad, left: extraRect.left - pad, width: extraRect.width + pad * 2, height: extraRect.height + pad * 2 }} />}
+        style={{ top: extraRect.top - pad, left: Math.max(2, extraRect.left - pad), width: Math.min(extraRect.width + pad * 2, window.innerWidth - 4), height: extraRect.height + pad * 2 }} />}
       <div ref={cardRef} role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-body"
-        className="fixed inset-x-3 bottom-3 z-50 rounded-xl2 bg-white p-5 shadow-[0_12px_40px_rgba(8,63,79,0.35)] dark:bg-[#102A33] sm:inset-x-auto sm:bottom-auto"
+        className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-xl2 bg-white p-5 shadow-[0_12px_40px_rgba(8,63,79,0.35)] dark:bg-[#102A33] sm:inset-x-auto sm:bottom-auto sm:max-h-none"
         style={tipStyle}>
         <p className="text-xs font-bold uppercase tracking-wide text-teal" aria-live="polite">Step {step + 1} of {available.length}</p>
         <h2 id="tour-title" className="mt-1 text-lg font-bold">{current.title}</h2>
@@ -118,7 +140,7 @@ export default function DashboardTour() {
         <div className="mt-4 flex items-center gap-1.5" aria-hidden>
           {available.map((s, i) => <span key={s.target} className={`h-2 rounded-full ${i === step ? "w-6 bg-teal" : "w-2 bg-tint dark:bg-[#12333F]"}`} />)}
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2 [&>button]:min-h-[44px]">
           {step > 0 && <button type="button" onClick={() => setStep(step - 1)} className="btn-secondary !px-4 !py-2 text-sm">Back</button>}
           <button type="button" data-tour-next onClick={() => step < available.length - 1 ? setStep(step + 1) : end(true)} className="btn !px-5 !py-2 text-sm">
             {step < available.length - 1 ? "Next" : "Finish"}</button>

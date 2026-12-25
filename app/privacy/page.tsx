@@ -11,6 +11,6 @@ export default function Privacy() {
     <h2 className="text-xl font-bold">Your control</h2>
     <p>You can export or delete your data from Settings at any time. Referees can decline, and consent can be withdrawn.</p>
     <h2 className="text-xl font-bold">Contact</h2>
-    <p>Questions: <a className="font-semibold text-teal underline" href="mailto:femi@starterdev.com">femi@starterdev.com</a> (StarterDev).</p>
+    <p>Questions: <a className="inline-flex min-h-[44px] items-center break-all font-semibold text-teal underline" href="mailto:femi@starterdev.com">femi@starterdev.com</a> (StarterDev).</p>
   </section></Shell>);
 }

@@ -53,7 +53,7 @@ export default function RefereePage() {
   const slots = [1, 2, 3].flatMap((d) => [10, 14].map((h) => { const dt = new Date(); dt.setDate(dt.getDate() + d); dt.setHours(h, 0, 0, 0); return dt; }));
   return (<Shell><section className="mx-auto mt-6 max-w-4xl">
     <p className="pill">No account · about 5 minutes</p>
-    <h1 className="mt-3 text-3xl font-bold">{data.candidate} asked you to be a reference</h1>
+    <h1 className="mt-3 break-words text-[1.75rem] font-bold leading-tight sm:text-3xl">{data.candidate} asked you to be a reference</h1>
     <p className="mt-2 text-muted">For {data.role} at {data.employer}. You choose what contact details to share, with whom, and for how long. {data.candidate} sees your submission; {data.employer} only sees what you consent to share.</p>
     {msg && <p role="alert" className="card mt-4 !bg-red-50 text-red-700">{msg}</p>}
 
@@ -62,7 +62,7 @@ export default function RefereePage() {
         if (key === "solo") setState("form");
         else { setBookingKind(key === "together" ? "fill_together" : "employer_call"); setState("book"); }
       }} />
-      <button className="btn-secondary mt-5" onClick={async () => { if (await post({ action: "decline" })) setState("declined"); }}>I can&apos;t do this</button>
+      <button className="btn-secondary mt-5 w-full sm:w-auto" onClick={async () => { if (await post({ action: "decline" })) setState("declined"); }}>I can&apos;t do this</button>
     </div>)}
 
     {state === "book" && (<div className="card mt-6 space-y-4">
@@ -72,9 +72,9 @@ export default function RefereePage() {
         <button key={dt.toISOString()} type="button" onClick={() => setSlot(dt.toISOString())}
           className={`rounded-xl px-4 py-3 text-left font-semibold min-h-[44px] ${slot === dt.toISOString() ? "bg-teal text-white" : "bg-tint text-teal-deep dark:bg-[#12333F] dark:text-white"}`}>
           {dt.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</button>))}</div>
-      <div className="flex gap-2"><button className="btn" disabled={!slot} onClick={async () => {
+      <div className="flex flex-col gap-2 sm:flex-row"><button className="btn w-full sm:w-auto" disabled={!slot} onClick={async () => {
         if (await post({ action: "book", bookingKind, startsAt: slot, timezone: tz })) setState("done"); }}>Confirm booking</button>
-      <button className="btn-secondary" onClick={() => setState("choose")}>Back</button></div>
+      <button className="btn-secondary w-full sm:w-auto" onClick={() => setState("choose")}>Back</button></div>
     </div>)}
 
     {state === "form" && (<form className="mt-6 space-y-6" onSubmit={async (e) => { e.preventDefault();
@@ -94,7 +94,7 @@ export default function RefereePage() {
 
       <section className="card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl font-bold">Your reference</h2>
-        <div className="flex gap-2" role="group" aria-label="Form style">
+        <div className="grid w-full grid-cols-2 gap-2 sm:w-auto" role="group" aria-label="Form style">
           <button type="button" onClick={() => setStyle("quick")} className={style === "quick" ? "btn !py-2" : "btn-secondary !py-2"}>Quick taps</button>
           <button type="button" onClick={() => setStyle("written")} className={style === "written" ? "btn !py-2" : "btn-secondary !py-2"}>Short &amp; written</button>
         </div></div>
@@ -141,7 +141,7 @@ export default function RefereePage() {
         <input id="signatureName" className="input" required value={fields.signatureName ?? ""}
           onChange={(e) => setFields({ ...fields, signatureName: e.target.value })} /></div>
         <button className="btn w-full" type="submit">Submit reference</button>
-        <button type="button" className="btn-secondary" onClick={() => setState("choose")}>Back to choices</button>
+        <button type="button" className="btn-secondary w-full sm:w-auto" onClick={() => setState("choose")}>Back to choices</button>
       </section>
     </form>)}
   </section></Shell>);

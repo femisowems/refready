@@ -28,7 +28,7 @@ function ColumnLinks({ items, onNavigate }: { items: Item[]; onNavigate: () => v
       {items.map(([label, desc, href]) => (
         <li key={label}>
           <Link href={href} onClick={onNavigate}
-            className="flex gap-3 rounded-xl px-3 py-2.5 hover:bg-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:hover:bg-[#12333F]">
+            className="flex min-h-[44px] gap-3 rounded-xl px-3 py-2.5 hover:bg-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:hover:bg-[#12333F]">
             <span aria-hidden className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-tint text-teal dark:bg-[#12333F]">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 12.5l5 5L20 6.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </span>
@@ -82,11 +82,11 @@ export default function SiteHeader() {
   return (
     <div ref={rootRef} className="relative"
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) scheduleClose(); }}>
-      <header className="flex items-center justify-between gap-3 py-5">
-        <Link href="/" className="flex items-center gap-2 font-head text-xl font-bold" aria-label="RefReady home">
+      <header className="flex min-w-0 items-center justify-between gap-2 py-4 sm:gap-3 sm:py-5">
+        <Link href="/" className="flex min-h-[44px] w-fit items-center gap-2 font-head text-xl font-bold" aria-label="RefReady home">
           <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-teal text-white" aria-hidden>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12.5l5 5L20 6.5" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
-          </span><span>Ref<span className="text-teal">Ready</span></span></Link>
+          </span><span className="truncate">Ref<span className="text-teal">Ready</span></span></Link>
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
           <div onMouseEnter={openMenu} onMouseLeave={scheduleClose}>
             <button type="button" aria-expanded={open} aria-haspopup="true" onClick={onTriggerClick} onFocus={openMenu}
