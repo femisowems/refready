@@ -31,9 +31,19 @@ export default async function Settings() {
       <p className="mt-1 text-sm text-muted">Export everything RefReady holds about you as JSON.</p>
       <a href="/api/export" className="btn-secondary mt-4 w-full sm:w-auto">Download JSON export</a>
       <p className="mt-4 text-sm text-muted">Read our <Link className="inline-flex min-h-[44px] items-center font-semibold text-teal underline" href="/privacy">Privacy</Link> and <Link className="inline-flex min-h-[44px] items-center font-semibold text-teal underline" href="/terms">Terms</Link>.</p></section>
-    <form action={deleteAccount} className="card space-y-3"><h2 className="font-bold text-red-600">Delete account</h2>
-      <p className="text-sm text-muted">Permanently deletes your account, packets, referees, and share links. Type DELETE to confirm.</p>
-      <input name="confirm" className="input" placeholder="DELETE" aria-label="Type DELETE to confirm" />
-      <button className="btn w-full !bg-red-600 sm:w-auto" type="submit">Delete my account</button></form>
+    <details className="card group">
+      <summary className="cursor-pointer list-none font-head font-bold text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 [&::-webkit-details-marker]:hidden">
+        <span className="flex w-full items-center justify-between gap-3">Danger zone
+          <span className="text-sm font-semibold text-muted group-open:hidden">Show advanced</span>
+          <span className="hidden text-sm font-semibold text-muted group-open:inline">Hide</span>
+        </span>
+      </summary>
+      <form action={deleteAccount} className="mt-4 space-y-3 border-t border-tint pt-4 dark:border-[#12333F]">
+        <h2 className="font-bold text-red-600">Delete account</h2>
+        <p className="text-sm text-muted">Permanently deletes your account, packets, referees, and share links. Type DELETE to confirm.</p>
+        <input name="confirm" className="input" placeholder="DELETE" aria-label="Type DELETE to confirm" />
+        <button className="btn w-full !bg-red-600 sm:w-auto" type="submit">Delete my account</button>
+      </form>
+    </details>
   </section></Shell>);
 }
