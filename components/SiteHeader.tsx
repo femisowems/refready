@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import AccountMenu, { useCurrentUser } from "./AccountMenu";
 
 type Item = [string, string, string];
@@ -45,33 +45,51 @@ function ColumnLinks({ items, onNavigate }: { items: Item[]; onNavigate: () => v
 
 export default function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileSection, setMobileSection] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const user = useCurrentUser();
 
+  const cancelClose = useCallback(() => { if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null; } }, []);
+  const openMenu = () => { cancelClose(); setOpen(true); };
+  const scheduleClose = () => {
+    cancelClose();
+    if (pinned) return;
+    closeTimer.current = setTimeout(() => setOpen(false), 450);
+  };
+  const closeMenu = useCallback(() => { cancelClose(); setPinned(false); setOpen(false); }, [cancelClose]);
+
+  useEffect(() => () => cancelClose(), [cancelClose]);
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); setMobileOpen(false); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { closeMenu(); setMobileOpen(false); } };
     const onClick = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) closeMenu();
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("mousedown", onClick);
     return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("mousedown", onClick); };
-  }, []);
+  }, [closeMenu]);
 
-  const closeAll = () => { setOpen(false); setMobileOpen(false); };
+  const closeAll = () => { closeMenu(); setMobileOpen(false); };
+  const onTriggerClick = () => {
+    if (open && pinned) closeMenu();
+    else { cancelClose(); setPinned(true); setOpen(true); }
+  };
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className="relative"
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) scheduleClose(); }}>
       <header className="flex items-center justify-between gap-3 py-5">
         <Link href="/" className="flex items-center gap-2 font-head text-xl font-bold" aria-label="RefReady home">
           <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-teal text-white" aria-hidden>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12.5l5 5L20 6.5" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
           </span><span>Ref<span className="text-teal">Ready</span></span></Link>
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
-          <div onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
-            <button type="button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}
+          <div onMouseEnter={openMenu} onMouseLeave={scheduleClose}>
+            <button type="button" aria-expanded={open} aria-haspopup="true" onClick={onTriggerClick} onFocus={openMenu}
               className="flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-2 font-semibold hover:bg-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:hover:bg-[#12333F]">
               Product
               <svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" className={`transition-transform ${open ? "rotate-180" : ""}`}><path d="M5 9l7 7 7-7" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -100,25 +118,48 @@ export default function SiteHeader() {
       </header>
 
       {open && (
-        <div onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}
-          className="absolute inset-x-0 top-full z-40 hidden rounded-[1.5rem] bg-white p-6 shadow-[0_16px_48px_rgba(8,63,79,0.18)] dark:bg-[#102A33] lg:block"
+        <div onMouseEnter={openMenu} onMouseLeave={scheduleClose} onFocus={openMenu}
+          className="absolute inset-x-0 top-full z-40 hidden lg:block"
           role="menu" aria-label="Product">
-          <div className="grid grid-cols-[1fr_1fr_1fr_0.9fr] gap-6">
-            {COLUMNS.map(([title, items]) => (
-              <div key={title}>
-                <h2 className="px-3 font-head text-xs font-bold uppercase tracking-wide text-teal">{title}</h2>
-                <div className="mt-2"><ColumnLinks items={items} onNavigate={closeAll} /></div>
-              </div>
-            ))}
-            <div className="rounded-2xl bg-tint p-5 dark:bg-[#0E2A35]">
-              <p className="pill !bg-white dark:!bg-[#12333F]">Free while in beta</p>
-              <p className="mt-4 font-head text-2xl font-extrabold text-teal-deep dark:text-white">1 of 2 ready</p>
-              <div aria-hidden className="mt-3 h-2 overflow-hidden rounded-full bg-white dark:bg-[#12333F]">
-                <div className="h-full w-1/2 rounded-full bg-mint" />
-              </div>
-              <p className="mt-3 text-sm leading-relaxed text-muted dark:text-[#BFE6EF]">Consent captured, backup on the bench, packet ready to share.</p>
-              <Link href="/login" onClick={closeAll} className="btn mt-4 w-full">Build my packet — free</Link>
+          {/* Invisible bridge over the header padding so the pointer can travel trigger -> panel */}
+          <div aria-hidden className="absolute inset-x-0 -top-8 h-8" />
+          <div className="overflow-hidden rounded-[1.5rem] bg-white shadow-[0_16px_48px_rgba(8,63,79,0.18)] dark:bg-[#102A33]">
+            <div className="grid grid-cols-3 gap-6 p-6">
+              {COLUMNS.map(([title, items]) => (
+                <div key={title}>
+                  <h2 className="px-3 font-head text-xs font-bold uppercase tracking-wide text-teal">{title}</h2>
+                  <div className="mt-2"><ColumnLinks items={items} onNavigate={closeAll} /></div>
+                </div>
+              ))}
             </div>
+            {user ? (
+              <div className="flex items-center gap-4 bg-teal-deep px-6 py-4 text-white">
+                <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-mint font-head text-sm font-bold text-teal-deep">
+                  {(user.name ?? user.email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-head font-bold">Welcome back{user.name ? `, ${user.name.split(" ")[0]}` : ""}</p>
+                  <p className="truncate text-sm text-[#BFE6EF]">{user.email}</p>
+                </div>
+                <Link href="/dashboard" onClick={closeAll} className="btn shrink-0 !bg-mint !text-teal-deep hover:!bg-white">Open dashboard</Link>
+                <Link href="/settings" onClick={closeAll} className="shrink-0 rounded-full px-4 py-2.5 font-semibold text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint">Settings</Link>
+                <form action="/api/auth/logout" method="post" className="shrink-0">
+                  <button type="submit" className="rounded-full px-4 py-2.5 font-semibold text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-mint">Sign out</button>
+                </form>
+              </div>
+            ) : (
+              <div className="flex items-center gap-4 bg-teal-deep px-6 py-4 text-white">
+                <div className="min-w-0 flex-1">
+                  <p className="font-head font-bold">Free while in beta <span className="font-normal text-[#BFE6EF]">— no card required</span></p>
+                  <p className="text-sm text-[#BFE6EF]">Consent captured, backup on the bench, packet ready to share.</p>
+                </div>
+                <div aria-hidden className="hidden w-40 shrink-0 sm:block">
+                  <p className="text-right font-head text-sm font-bold">1 of 2 ready</p>
+                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/20"><div className="h-full w-1/2 rounded-full bg-mint" /></div>
+                </div>
+                <Link href="/login" onClick={closeAll} className="btn shrink-0 !bg-mint !text-teal-deep hover:!bg-white">Build my packet — free</Link>
+              </div>
+            )}
           </div>
         </div>
       )}
