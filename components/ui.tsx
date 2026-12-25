@@ -56,7 +56,7 @@ export function AppNav({ active }: { active?: "dashboard" | "new-packet" | "sett
   const item = (key: typeof active) => key && key === active
     ? "btn !px-4 !py-2"
     : "btn-secondary !px-4 !py-2";
-  return (<nav className="flex flex-wrap items-center gap-2 text-sm font-semibold" aria-label="App">
+  return (<nav className="flex flex-wrap items-center gap-2 text-sm font-semibold" aria-label="App" data-tour="nav">
     <Link className={item("dashboard")} href="/dashboard" aria-current={active === "dashboard" ? "page" : undefined}>Dashboard</Link>
     <Link className={item("new-packet")} href="/packets/new" aria-current={active === "new-packet" ? "page" : undefined}>New packet</Link>
     <Link className={item("settings")} href="/settings" aria-current={active === "settings" ? "page" : undefined}>Settings</Link>
