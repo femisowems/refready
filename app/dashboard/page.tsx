@@ -126,11 +126,11 @@ export default async function Dashboard() {
     include: { referees: { include: { response: true } }, shareLinks: { where: { revokedAt: null } } } });
   if (packets.length === 0) {
     const firstName = user.name?.trim().split(/\s+/)[0] || null;
-    return (<Shell nav={<AppNav active="dashboard" />}>
+    return (<Shell nav={<AppNav />}>
       <EmptyDashboard firstName={firstName} email={user.email} />
     </Shell>);
   }
-  return (<Shell nav={<AppNav active="dashboard" />}>
+  return (<Shell nav={<AppNav />}>
     <h1 className="text-3xl font-bold">Your packets</h1>
     <p className="mt-1 text-muted">Signed in as {user.email}. Free while in beta.</p>
     <DashboardTour />

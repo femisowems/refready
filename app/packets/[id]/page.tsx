@@ -16,7 +16,7 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
   const ready = readyCount(packet.referees);
   const activeShares = packet.shareLinks.filter((x) => !x.revokedAt && x.expiresAt > new Date());
   const checklist = readinessChecklist(packet.referees, packet.requiredCount, activeShares.length > 0);
-  return (<Shell nav={<AppNav active="packets" />}>
+  return (<Shell nav={<AppNav />}>
     <p className="font-semibold text-teal">{packet.employerName} packet{packet.kind === "self_request" ? " · self-request" : ""}</p>
     <h1 className="text-3xl font-bold">{ready} of {packet.requiredCount} ready</h1>
     <p className="mt-1 text-muted">{packet.roleTitle}{packet.deadline ? ` · deadline ${packet.deadline.toLocaleDateString()}` : ""}</p>

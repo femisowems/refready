@@ -21,7 +21,7 @@ export default async function Settings() {
   const user = await currentUser(); if (!user) redirect("/login");
   const consents = await db.consent.findMany({ where: { referee: { packet: { ownerId: user.id } } },
     include: { referee: true }, orderBy: { grantedAt: "desc" }, take: 30 });
-  return (<Shell nav={<AppNav active="settings" />}><section className="mx-auto mt-6 max-w-2xl space-y-5">
+  return (<Shell nav={<AppNav />}><section className="mx-auto mt-6 max-w-2xl space-y-5">
     <div>
       <h1 className="text-3xl font-bold">Settings</h1>
       <p className="mt-1 text-muted">Account, accessibility, privacy, and your data — grouped in one place.</p>

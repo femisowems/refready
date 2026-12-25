@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Shell, AppNav } from "@/components/ui";
 import { createPacket } from "@/app/actions";
 export default function SelfRequest() {
-  return (<Shell nav={<AppNav active="packets" />}><section className="mx-auto mt-6 max-w-xl">
+  return (<Shell nav={<AppNav />}><section className="mx-auto mt-6 max-w-xl">
     <h1 className="text-3xl font-bold">Ask a previous employer</h1>
     <p className="mt-1 text-muted">One request, two outputs: a shareable reference for your packet, plus private feedback only you can see. Private feedback never enters a packet unless they explicitly opt in.</p>
     <form action={createPacket} className="card mt-6 space-y-4">

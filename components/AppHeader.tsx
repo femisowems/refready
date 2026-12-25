@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import AccountMenu, { useCurrentUser } from "./AccountMenu";
+import { activeAppNav, type AppNavKey } from "@/lib/app-nav";
 
 type Activity = { id: string; message: string; createdAt: string; packetId: string; employerName: string };
 
@@ -75,15 +76,14 @@ function ActivityBell() {
   );
 }
 
-export type AppNavActive = "dashboard" | "packets" | "settings" | "new-packet";
-
-export default function AppHeader({ active }: { active?: AppNavActive } = {}) {
+export default function AppHeader() {
   const user = useCurrentUser();
   const pathname = usePathname();
-  const links: [AppNavActive, string, string][] = [
+  const active = activeAppNav(pathname);
+  const links: [AppNavKey, string, string][] = [
     ["dashboard", "Dashboard", "/dashboard"],
     ["packets", "Packets", "/dashboard"],
-    ["settings", "Help", "/faq"],
+    ["help", "Help", "/faq"],
   ];
   const startTour = () => window.dispatchEvent(new CustomEvent("refready:start-tour"));
 
@@ -98,9 +98,9 @@ export default function AppHeader({ active }: { active?: AppNavActive } = {}) {
 
       <nav className="order-3 flex w-full items-center gap-1 border-t border-tint pt-1 dark:border-[#12333F] sm:order-none sm:w-auto sm:border-0 sm:pt-0" aria-label="App">
         {links.map(([key, label, href]) => {
-          const isActive = key === active || (key === "settings" && pathname === "/faq");
+          const isActive = key === active;
           return (
-            <Link key={key} href={href} aria-current={isActive ? "page" : undefined}
+            <Link key={key} href={href} aria-current={isActive ? (pathname === href ? "page" : true) : undefined}
               className={`flex min-h-[44px] items-center px-2.5 font-semibold underline-offset-8 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal sm:px-3 ${isActive ? "text-teal-deep underline decoration-mint decoration-[3px] dark:text-white" : "text-muted hover:text-teal-deep hover:underline dark:hover:text-white"}`}>
               {label}
             </Link>
@@ -122,7 +122,7 @@ export default function AppHeader({ active }: { active?: AppNavActive } = {}) {
         )}
         <ActivityBell />
         {user && <AccountMenu user={user} firstNameOnly />}
-        <Link href="/packets/new" aria-current={active === "new-packet" ? "page" : undefined}
+        <Link href="/packets/new" aria-current={pathname === "/packets/new" ? "page" : undefined}
           className="btn !min-h-[44px] !px-3.5 !py-2 text-sm sm:!px-4">
           <span aria-hidden>+</span><span className="sm:hidden">New</span><span className="hidden sm:inline">New packet</span>
         </Link>
