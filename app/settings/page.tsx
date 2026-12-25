@@ -2,35 +2,93 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { Shell, AppNav } from "@/components/ui";
+import { Shell, AppNav, Avatar } from "@/components/ui";
 import Prefs from "@/components/Prefs";
-import { updateProfile, deleteAccount } from "@/app/actions";
+import { updateProfile, deleteAccount, revokeConsent } from "@/app/actions";
 export const dynamic = "force-dynamic";
+
+function GroupCard({ title, note, children }: { title: string; note: string; children: React.ReactNode }) {
+  return (
+    <section className="card" aria-label={title}>
+      <h2 className="text-lg font-bold">{title}</h2>
+      <p className="mt-0.5 text-sm text-muted">{note}</p>
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
 export default async function Settings() {
   const user = await currentUser(); if (!user) redirect("/login");
   const consents = await db.consent.findMany({ where: { referee: { packet: { ownerId: user.id } } },
     include: { referee: true }, orderBy: { grantedAt: "desc" }, take: 30 });
-  return (<Shell nav={<AppNav active="settings" />}><section className="mx-auto mt-6 max-w-2xl space-y-6">
-    <h1 className="text-3xl font-bold">Settings &amp; privacy</h1>
-    <section className="card flex flex-wrap items-center justify-between gap-3">
-      <div><p className="font-head font-bold">{user.name ?? "Your account"}</p>
-      <p className="break-all text-sm text-muted">Signed in as {user.email}</p></div>
-      <form action="/api/auth/logout" method="post"><button className="btn-secondary !text-red-600" type="submit">Sign out</button></form>
-    </section>
-    <form action={updateProfile} className="card space-y-4"><h2 className="font-bold">Profile</h2>
-      <div><label className="label" htmlFor="name">Name</label><input id="name" name="name" className="input" defaultValue={user.name ?? ""} /></div>
-      <div><label className="label" htmlFor="headline">Headline</label><input id="headline" name="headline" className="input" defaultValue={user.headline ?? ""} placeholder="Frontend Developer, Toronto" /></div>
-      <div><label className="label" htmlFor="timezone">Timezone</label><input id="timezone" name="timezone" className="input" defaultValue={user.timezone} /></div>
-      <button className="btn w-full sm:w-auto" type="submit">Save profile</button></form>
-    <section className="card"><h2 className="font-bold">Accessibility &amp; appearance</h2><div className="mt-4"><Prefs /></div></section>
-    <section className="card"><h2 className="font-bold">Consent receipts</h2>
-      {consents.length === 0 ? <p className="mt-2 text-sm text-muted">No consent records yet. Every referee consent is recorded here with scope and date.</p> :
-      <ul className="mt-3 space-y-2 text-sm">{consents.map((c) => (
-        <li key={c.id} className="break-words">{c.referee.name} · {c.scope.replaceAll("_", " ")} · {c.employerName} · {c.granted ? "granted" : "not granted"} {c.grantedAt.toLocaleDateString()}{c.revokedAt ? " · revoked" : ""}</li>))}</ul>}</section>
-    <section className="card"><h2 className="font-bold">Your data</h2>
-      <p className="mt-1 text-sm text-muted">Export everything RefReady holds about you as JSON.</p>
-      <a href="/api/export" className="btn-secondary mt-4 w-full sm:w-auto">Download JSON export</a>
-      <p className="mt-4 text-sm text-muted">Read our <Link className="inline-flex min-h-[44px] items-center font-semibold text-teal underline" href="/privacy">Privacy</Link> and <Link className="inline-flex min-h-[44px] items-center font-semibold text-teal underline" href="/terms">Terms</Link>.</p></section>
+  return (<Shell nav={<AppNav active="settings" />}><section className="mx-auto mt-6 max-w-2xl space-y-5">
+    <div>
+      <h1 className="text-3xl font-bold">Settings</h1>
+      <p className="mt-1 text-muted">Account, accessibility, privacy, and your data — grouped in one place.</p>
+    </div>
+
+    <GroupCard title="Account" note="How you appear on packets and how you sign in.">
+      <div className="flex flex-wrap items-center gap-3">
+        <Avatar name={user.name ?? user.email} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-head font-bold">{user.name ?? "Your account"}</p>
+          <p className="break-all text-sm text-muted">Signed in as {user.email}</p>
+          <p className="text-sm text-muted">Sign-in by email link or Google — no password to manage.</p>
+        </div>
+        <form action="/api/auth/logout" method="post" className="w-full sm:w-auto">
+          <button className="btn-secondary w-full !text-red-600 sm:w-auto" type="submit">Sign out</button>
+        </form>
+      </div>
+      <form action={updateProfile} className="mt-5 space-y-4 border-t border-tint pt-5 dark:border-[#12333F]">
+        <div><label className="label" htmlFor="name">Name</label><input id="name" name="name" className="input" defaultValue={user.name ?? ""} /></div>
+        <div><label className="label" htmlFor="headline">Headline</label><input id="headline" name="headline" className="input" defaultValue={user.headline ?? ""} placeholder="Frontend Developer, Toronto" /></div>
+        <div><label className="label" htmlFor="timezone">Timezone</label><input id="timezone" name="timezone" className="input" defaultValue={user.timezone} /></div>
+        <button className="btn w-full sm:w-auto" type="submit">Save profile</button>
+      </form>
+    </GroupCard>
+
+    <GroupCard title="Accessibility & appearance" note="Saved on this device and applied right away.">
+      <Prefs />
+    </GroupCard>
+
+    <GroupCard title="Privacy" note="Every referee consent, scoped to an employer — revoke any of it here.">
+      {consents.length === 0 ? (
+        <p className="text-sm text-muted">No consent records yet. Every referee consent is recorded here with scope and date.</p>
+      ) : (
+        <ul className="divide-y divide-tint dark:divide-[#12333F]">
+          {consents.map((c) => (
+            <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="break-words text-sm font-semibold">{c.referee.name} · {c.scope.replaceAll("_", " ")}</p>
+                <p className="break-words text-sm text-muted">{c.employerName} · {c.grantedAt.toLocaleDateString()}</p>
+              </div>
+              <span className="pill">{c.revokedAt ? "Revoked" : c.granted ? "Granted" : "Not granted"}</span>
+              {c.granted && !c.revokedAt && (
+                <form action={revokeConsent}>
+                  <input type="hidden" name="consentId" value={c.id} />
+                  <button className="btn-secondary !min-h-[44px] !px-4 !py-2 text-sm !text-red-600" type="submit"
+                    aria-label={`Revoke ${c.scope.replaceAll("_", " ")} consent from ${c.referee.name}`}>Revoke</button>
+                </form>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-4 rounded-xl bg-tint p-4 text-sm dark:bg-[#12333F]">
+        Sharing is per packet: you choose each link&apos;s expiry (7, 14, or 30 days) when you create it, and you can
+        revoke a live link anytime from that packet&apos;s page. <Link className="inline-flex min-h-[44px] items-center font-semibold text-teal underline" href="/dashboard">Open your packets</Link>
+      </p>
+    </GroupCard>
+
+    <GroupCard title="Your data" note="Take everything RefReady holds about you with you.">
+      <a href="/api/export" className="btn-secondary w-full sm:w-auto">Download JSON export</a>
+      <p className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-muted">
+        Read our <Link className="inline-flex min-h-[44px] items-center font-semibold text-teal underline" href="/privacy">Privacy</Link>
+        <span aria-hidden>·</span>
+        <Link className="inline-flex min-h-[44px] items-center font-semibold text-teal underline" href="/terms">Terms</Link>
+      </p>
+    </GroupCard>
+
     <details className="card group">
       <summary className="cursor-pointer list-none font-head font-bold text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 [&::-webkit-details-marker]:hidden">
         <span className="flex w-full items-center justify-between gap-3">Danger zone
