@@ -51,9 +51,9 @@ export default async function Settings() {
       <Prefs />
     </GroupCard>
 
-    <GroupCard title="Privacy" note="Every referee consent, scoped to an employer — revoke any of it here.">
+    <GroupCard title="Privacy" note="Consent from each of your references, scoped to an employer — revoke any of it here.">
       {consents.length === 0 ? (
-        <p className="text-sm text-muted">No consent records yet. Every referee consent is recorded here with scope and date.</p>
+        <p className="text-sm text-muted">No consent records yet. Consent from each of your references is recorded here with scope and date.</p>
       ) : (
         <ul className="divide-y divide-tint dark:divide-[#12333F]">
           {consents.map((c) => (
@@ -98,7 +98,7 @@ export default async function Settings() {
       </summary>
       <form action={deleteAccount} className="mt-4 space-y-3 border-t border-tint pt-4 dark:border-[#12333F]">
         <h2 className="font-bold text-red-600">Delete account</h2>
-        <p className="text-sm text-muted">Permanently deletes your account, packets, referees, and share links. Type DELETE to confirm.</p>
+        <p className="text-sm text-muted">Permanently deletes your account, packets, references, and share links. Type DELETE to confirm.</p>
         <input name="confirm" className="input" placeholder="DELETE" aria-label="Type DELETE to confirm" />
         <button className="btn w-full !bg-red-600 sm:w-auto" type="submit">Delete my account</button>
       </form>

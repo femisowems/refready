@@ -22,7 +22,7 @@ export default async function PacketView({ params }: { params: Promise<{ token: 
     <h1 className="mt-3 break-words text-[1.75rem] font-bold leading-tight sm:text-3xl">Reference packet — {packet.owner.name ?? packet.owner.email}</h1>
     <p className="mt-1 text-muted">{packet.roleTitle} · prepared for {packet.employerName}</p>
     <div className="card mt-6 !bg-tint dark:!bg-[#12333F]"><h2 className="font-bold">What this is — and is not</h2>
-      <p className="mt-1 text-sm text-muted">Contact details, consent, and availability confirmed by each referee through RefReady. Not a background check and not an endorsement by RefReady. Please run your own reference process. Labels below say exactly what was confirmed.</p></div>
+      <p className="mt-1 text-sm text-muted">Contact details, consent, and availability confirmed by each reference through RefReady. Not a background check and not an endorsement by RefReady. Please run your own reference process. Labels below say exactly what was confirmed.</p></div>
     <div className="mt-6 space-y-5">{shown.map((r) => {
       const resp = r.response;
       const activeConsents = r.consents.filter((c) => consentIsActive(c));

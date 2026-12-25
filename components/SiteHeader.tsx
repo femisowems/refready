@@ -15,10 +15,10 @@ const COLUMNS: [string, Item[]][] = [
     ["People Ops", "Send on behalf, candidate consent first.", "/people-ops/new"],
     ["The employer packet", "Consented, expiring, with a call guide.", "/#for-employers"],
   ]],
-  ["For referees", [
-    ["How it works", "Quick taps or short written answers, about 5 minutes.", "/#referee-choices"],
-    ["Fill it together", "15-minute call; they type while you talk.", "/#referee-choices"],
-    ["Book a call", "Skip the form; talk to the employer instead.", "/#referee-choices"],
+  ["For references", [
+    ["How it works", "Quick taps or short written answers, about 5 minutes.", "/#reference-choices"],
+    ["Fill it together", "15-minute call; they type while you talk.", "/#reference-choices"],
+    ["Book a call", "Skip the form; talk to the employer instead.", "/#reference-choices"],
   ]],
 ];
 

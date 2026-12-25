@@ -3,6 +3,7 @@ import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Shell, AppNav, StatusPill, Avatar } from "@/components/ui";
 import { readyCount, readinessChecklist, deriveQuiet, isPersonalEmail } from "@/lib/domain";
+import InfoTip from "@/components/InfoTip";
 import { addReferee, nudgeReferee, activateBackup, archiveReferee, createShare, revokeShare } from "@/app/actions";
 export const dynamic = "force-dynamic";
 export default async function PacketPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ share?: string }> }) {
@@ -41,10 +42,11 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
               <form action={archiveReferee}><input type="hidden" name="refereeId" value={r.id} /><button className="btn-secondary !py-2" type="submit">{r.slot === "archived" ? "Restore to bench" : "Archive"}</button></form>
             </div>
           </article>); })}
-        {packet.referees.length === 0 && <p className="card text-muted">No referees yet. Add two primaries and a backup below.</p>}
+        {packet.referees.length === 0 && <p className="card text-muted">No references yet. Add two primaries and a backup below.</p>}
 
         <form action={addReferee} className="card space-y-4">
-          <h2 className="text-xl font-bold">Add a referee</h2>
+          <h2 className="text-xl font-bold">Add a reference <InfoTip /></h2>
+          <p className="text-sm text-muted">The people who&apos;ll vouch for your work — usually a former manager, client, or senior teammate. We ask their permission first.</p>
           <input type="hidden" name="packetId" value={packet.id} />
           <div className="grid gap-4 sm:grid-cols-2">
             <div><label className="label" htmlFor="name">Full name</label><input id="name" name="name" required className="input" /></div>
