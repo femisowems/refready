@@ -15,7 +15,7 @@ const READINESS_STEPS = [
 
 function EmptyDashboard({ firstName, email }: { firstName: string | null; email: string }) {
   return (<>
-    <section className="dot-grid relative overflow-hidden rounded-xl2 bg-tint px-6 py-8 dark:bg-[#0B2A35] sm:px-8">
+    <section className="dot-grid relative overflow-hidden rounded-xl2 bg-tint px-5 py-7 sm:px-8 sm:py-8 dark:bg-[#0B2A35] sm:px-8">
       <span className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-mint/30" aria-hidden />
       <span className="absolute -bottom-16 right-32 h-32 w-32 rounded-full bg-teal/10" aria-hidden />
       <div className="relative">
@@ -74,7 +74,7 @@ function EmptyDashboard({ firstName, email }: { firstName: string | null; email:
           </div>
           <ul className="mt-4 space-y-3">
             {[["Priya Nair", "Engineering Manager, BrightCart"], ["Daniel Okafor", "Product Lead, BrightCart"]].map(([name, role]) => (
-              <li key={name} className="flex items-center gap-3">
+              <li key={name} className="flex flex-wrap items-center gap-3">
                 <Avatar name={name} />
                 <div className="min-w-0 flex-1"><p className="truncate font-semibold">{name}</p>
                 <p className="truncate text-sm text-muted">{role}</p></div>
@@ -96,7 +96,7 @@ function EmptyDashboard({ firstName, email }: { firstName: string | null; email:
           <div className="min-w-0">
             <h3 className="font-bold">Employer asked you?</h3>
             <p className="mt-0.5 text-sm text-muted">Open the link they sent — or start a packet now so your bench is ready to share in one tap.</p>
-            <Link className="btn-secondary mt-3 !px-4 !py-2 text-sm" href="/packets/new" data-tour="create" aria-label="Start: Employer asked you for references">Start <span aria-hidden="true">→</span></Link>
+            <Link className="btn-secondary mt-3 w-full !px-4 !py-2 text-sm sm:w-auto" href="/packets/new" data-tour="create" aria-label="Start: Employer asked you for references">Start <span aria-hidden="true">→</span></Link>
           </div>
         </article>
         <article className="card flex items-start gap-4 !p-4">
@@ -106,7 +106,7 @@ function EmptyDashboard({ firstName, email }: { firstName: string | null; email:
           <div className="min-w-0">
             <h3 className="font-bold">People Ops?</h3>
             <p className="mt-0.5 text-sm text-muted">Send on behalf of a new hire, with candidate consent first.</p>
-            <Link className="btn-secondary mt-3 !px-4 !py-2 text-sm" href="/people-ops/new" aria-label="Start: People Ops sends on behalf">Start <span aria-hidden="true">→</span></Link>
+            <Link className="btn-secondary mt-3 w-full !px-4 !py-2 text-sm sm:w-auto" href="/people-ops/new" aria-label="Start: People Ops sends on behalf">Start <span aria-hidden="true">→</span></Link>
           </div>
         </article>
       </div>
@@ -145,12 +145,12 @@ export default async function Dashboard() {
             <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
               <span><strong>{r.name}</strong> <span className="text-muted">· {r.slot}</span></span>
               <StatusPill status={deriveQuiet(r.status, r.openedAt ?? r.inviteSentAt)} /></li>))}</ul>
-          <Link href={`/packets/${p.id}`} className="btn mt-5">Open packet</Link>
+          <Link href={`/packets/${p.id}`} className="btn mt-5 w-full sm:w-auto">Open packet</Link>
         </li>); })}</ul>
     <section className="mt-10 grid items-stretch gap-5 md:grid-cols-3" data-tour="other">
-      <article className="card flex h-full flex-col border border-transparent transition hover:border-mint hover:shadow-[0_8px_28px_rgba(8,63,79,0.14)]"><h2 className="font-bold">Ask a previous employer</h2><p className="mb-5 mt-1 text-sm text-muted">Shareable reference plus private feedback only you see.</p><Link className="btn group mt-auto self-start !px-6 shadow-[0_4px_14px_rgba(14,116,144,0.35)] transition hover:shadow-[0_6px_18px_rgba(14,116,144,0.45)] focus-visible:ring-offset-2" href="/self-request/new" aria-label="Start: Ask a previous employer">Start <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span></Link></article>
-      <article className="card flex h-full flex-col border border-transparent transition hover:border-mint hover:shadow-[0_8px_28px_rgba(8,63,79,0.14)]"><h2 className="font-bold">Employer asked you?</h2><p className="mb-5 mt-1 text-sm text-muted">Open the link they sent — or start a packet now so your bench is ready to share in one tap.</p><Link className="btn group mt-auto self-start !px-6 shadow-[0_4px_14px_rgba(14,116,144,0.35)] transition hover:shadow-[0_6px_18px_rgba(14,116,144,0.45)] focus-visible:ring-offset-2" href="/packets/new" data-tour="create" aria-label="Start: Employer asked you for references">Start <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span></Link></article>
-      <article className="card flex h-full flex-col border border-transparent transition hover:border-mint hover:shadow-[0_8px_28px_rgba(8,63,79,0.14)]"><h2 className="font-bold">People Ops?</h2><p className="mb-5 mt-1 text-sm text-muted">Send on behalf of a new hire, with candidate consent first.</p><Link className="btn group mt-auto self-start !px-6 shadow-[0_4px_14px_rgba(14,116,144,0.35)] transition hover:shadow-[0_6px_18px_rgba(14,116,144,0.45)] focus-visible:ring-offset-2" href="/people-ops/new" aria-label="Start: People Ops sends on behalf">Start <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span></Link></article>
+      <article className="card flex h-full flex-col border border-transparent transition hover:border-mint hover:shadow-[0_8px_28px_rgba(8,63,79,0.14)]"><h2 className="font-bold">Ask a previous employer</h2><p className="mb-5 mt-1 text-sm text-muted">Shareable reference plus private feedback only you see.</p><Link className="btn group mt-auto w-full self-start sm:w-auto !px-6 shadow-[0_4px_14px_rgba(14,116,144,0.35)] transition hover:shadow-[0_6px_18px_rgba(14,116,144,0.45)] focus-visible:ring-offset-2" href="/self-request/new" aria-label="Start: Ask a previous employer">Start <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span></Link></article>
+      <article className="card flex h-full flex-col border border-transparent transition hover:border-mint hover:shadow-[0_8px_28px_rgba(8,63,79,0.14)]"><h2 className="font-bold">Employer asked you?</h2><p className="mb-5 mt-1 text-sm text-muted">Open the link they sent — or start a packet now so your bench is ready to share in one tap.</p><Link className="btn group mt-auto w-full self-start sm:w-auto !px-6 shadow-[0_4px_14px_rgba(14,116,144,0.35)] transition hover:shadow-[0_6px_18px_rgba(14,116,144,0.45)] focus-visible:ring-offset-2" href="/packets/new" data-tour="create" aria-label="Start: Employer asked you for references">Start <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span></Link></article>
+      <article className="card flex h-full flex-col border border-transparent transition hover:border-mint hover:shadow-[0_8px_28px_rgba(8,63,79,0.14)]"><h2 className="font-bold">People Ops?</h2><p className="mb-5 mt-1 text-sm text-muted">Send on behalf of a new hire, with candidate consent first.</p><Link className="btn group mt-auto w-full self-start sm:w-auto !px-6 shadow-[0_4px_14px_rgba(14,116,144,0.35)] transition hover:shadow-[0_6px_18px_rgba(14,116,144,0.45)] focus-visible:ring-offset-2" href="/people-ops/new" aria-label="Start: People Ops sends on behalf">Start <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span></Link></article>
     </section>
   </Shell>);
 }

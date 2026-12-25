@@ -11,6 +11,6 @@ export default function Terms() {
     <h2 className="text-xl font-bold">Beta</h2>
     <p>The beta is free and provided as-is; features may change and availability is not guaranteed. We may suspend misuse.</p>
     <h2 className="text-xl font-bold">Contact</h2>
-    <p>Questions: <a className="font-semibold text-teal underline" href="mailto:femi@starterdev.com">femi@starterdev.com</a> (StarterDev).</p>
+    <p>Questions: <a className="inline-flex min-h-[44px] items-center break-all font-semibold text-teal underline" href="mailto:femi@starterdev.com">femi@starterdev.com</a> (StarterDev).</p>
   </section></Shell>);
 }

@@ -15,7 +15,7 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
   const ready = readyCount(packet.referees);
   const activeShares = packet.shareLinks.filter((x) => !x.revokedAt && x.expiresAt > new Date());
   const checklist = readinessChecklist(packet.referees, packet.requiredCount, activeShares.length > 0);
-  return (<Shell nav={<AppNav />}>
+  return (<Shell nav={<AppNav active="packets" />}>
     <p className="font-semibold text-teal">{packet.employerName} packet{packet.kind === "self_request" ? " · self-request" : ""}</p>
     <h1 className="text-3xl font-bold">{ready} of {packet.requiredCount} ready</h1>
     <p className="mt-1 text-muted">{packet.roleTitle}{packet.deadline ? ` · deadline ${packet.deadline.toLocaleDateString()}` : ""}</p>
@@ -30,12 +30,12 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
               <div className="min-w-0 flex-1"><p className="font-bold">{r.name} <span className="text-sm font-medium capitalize text-muted">{r.slot}</span></p>
               <p className="mt-1"><StatusPill status={status} /></p>
               <p className="mt-1 text-sm text-muted">{[r.title, r.company].filter(Boolean).join(", ") || r.relationship || ""}</p>
-              <p className="text-sm text-muted">{r.email}{isPersonalEmail(r.email) ? " · personal email (labelled honestly in packet)" : " · work email"}{r.response?.confirmedPhone || r.phone ? " · phone on file" : " · no phone yet"}</p>
+              <p className="break-all text-sm text-muted">{r.email}{isPersonalEmail(r.email) ? " · personal email (labelled honestly in packet)" : " · work email"}{r.response?.confirmedPhone || r.phone ? " · phone on file" : " · no phone yet"}</p>
               {r.declineReason && <p className="text-sm text-muted">Declined: {r.declineReason}</p>}
               {r.bookings.filter((b) => b.status === "booked").map((b) => <p key={b.id} className="text-sm text-muted">📅 {b.kind === "fill_together" ? "Fill-together call" : "Employer call"}: {b.startsAt.toLocaleString()} ({b.timezone})</p>)}
               {r.response?.privateFeedback && <details className="mt-2 rounded-xl bg-tint p-3 text-sm dark:bg-[#12333F]"><summary className="cursor-pointer font-semibold">Private feedback (only you see this)</summary><p className="mt-1">{r.response.privateFeedback}</p></details>}
               </div></div>
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap [&_form]:w-full sm:[&_form]:w-auto [&_button]:w-full sm:[&_button]:w-auto">
               {r.status !== "completed" && r.status !== "declined" && <form action={nudgeReferee}><input type="hidden" name="refereeId" value={r.id} /><button className="btn-secondary !py-2" type="submit">Send nudge</button></form>}
               {r.slot === "backup" && <form action={activateBackup}><input type="hidden" name="refereeId" value={r.id} /><button className="btn !py-2" type="submit">Activate as primary</button></form>}
               <form action={archiveReferee}><input type="hidden" name="refereeId" value={r.id} /><button className="btn-secondary !py-2" type="submit">{r.slot === "archived" ? "Restore to bench" : "Archive"}</button></form>
@@ -56,7 +56,7 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
           </div>
           <div><label className="label" htmlFor="personalNote">Personal note (optional)</label>
           <textarea id="personalNote" name="personalNote" rows={3} className="input" placeholder={`Hi — I'm a finalist for ${packet.roleTitle} at ${packet.employerName}. Would you be willing to be a reference? About 5 minutes, no account, nothing shared without your permission.`} /></div>
-          <button className="btn" type="submit">Add &amp; send invite</button>
+          <button className="btn w-full sm:w-auto" type="submit">Add &amp; send invite</button>
           <p className="text-sm text-muted">In dev (no Postmark token) the invite link is logged to the server console and recorded in email events.</p>
         </form>
       </div>
@@ -64,7 +64,7 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
       <aside className="space-y-5">
         <section className="card"><h2 className="font-bold">Readiness checklist</h2>
           <ul className="mt-3 space-y-2 text-sm">{checklist.map((c) => (
-            <li key={c.label} className="flex items-center justify-between gap-2">
+            <li key={c.label} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
               <span>{c.done ? "✓" : "○"} {c.label}</span>
               {c.done ? <span className="pill">Done</span> : <span className="text-muted">{c.detail}</span>}</li>))}</ul></section>
 
@@ -83,9 +83,9 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
         <section className="card"><h2 className="font-bold">Share links</h2>
           {packet.shareLinks.length === 0 ? <p className="mt-2 text-sm text-muted">None yet.</p> :
           <ul className="mt-3 space-y-3 text-sm">{packet.shareLinks.map((x) => (
-            <li key={x.id} className="flex flex-wrap items-center justify-between gap-2">
+            <li key={x.id} className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
               <span>{x.recipientName ?? "Employer"} · {x.viewCount} views · expires {x.expiresAt.toLocaleDateString()}{x.revokedAt ? " · revoked" : ""}</span>
-              {!x.revokedAt && <form action={revokeShare}><input type="hidden" name="shareId" value={x.id} /><button className="btn-secondary !px-3 !py-1.5" type="submit">Revoke</button></form>}
+              {!x.revokedAt && <form action={revokeShare}><input type="hidden" name="shareId" value={x.id} /><button className="btn-secondary !min-h-[44px] !px-4 !py-2" type="submit">Revoke</button></form>}
             </li>))}</ul>}</section>
 
         <section className="card"><h2 className="font-bold">Activity</h2>

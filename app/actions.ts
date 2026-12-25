@@ -137,3 +137,17 @@ export async function updateProfile(fd: FormData) {
   await db.user.update({ where: { id: user.id }, data: { name: s(fd, "name") || null, headline: s(fd, "headline") || null, timezone: s(fd, "timezone") || user.timezone } });
   revalidatePath("/settings"); redirect("/settings?saved=1");
 }
+
+export async function revokeConsent(fd: FormData) {
+  const user = await requireUser();
+  const consent = await db.consent.findFirst({
+    where: { id: s(fd, "consentId"), referee: { packet: { ownerId: user.id } } },
+    include: { referee: true },
+  });
+  if (!consent || consent.revokedAt) return;
+  await db.consent.update({ where: { id: consent.id }, data: { revokedAt: new Date() } });
+  await db.activity.create({
+    data: { packetId: consent.referee.packetId, message: `Consent revoked: ${consent.referee.name} (${consent.scope.replaceAll("_", " ")})` },
+  });
+  revalidatePath("/settings");
+}

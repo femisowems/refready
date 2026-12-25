@@ -11,11 +11,11 @@ export default function Contact() {
         <p className="mt-3 text-muted">Questions, a stuck packet, or feedback on the beta — email is the fastest way to reach us.</p>
       </div>
 
-      <section className="card !bg-tint p-6 dark:!bg-[#102A33] sm:p-8" aria-label="Email us">
+      <section className="card !bg-tint !p-5 sm:!p-8 dark:!bg-[#102A33] sm:p-8" aria-label="Email us">
         <h2 className="text-lg font-bold">Email</h2>
         <p className="mt-2 text-muted">Write to StarterDev, the team behind RefReady:</p>
         <a href="mailto:femi@starterdev.com?subject=RefReady%20support"
-          className="btn mt-5 break-all">femi@starterdev.com</a>
+          className="btn mt-5 w-full break-all sm:w-auto">femi@starterdev.com</a>
         <p className="mt-4 text-sm text-muted">RefReady is a small free beta, so replies are not instant — we read everything and typically respond within a few business days.</p>
       </section>
 
@@ -32,8 +32,8 @@ export default function Contact() {
       </section>
 
       <p className="text-sm text-muted">
-        See also our <Link className="font-semibold text-teal underline" href="/privacy">Privacy</Link> and{" "}
-        <Link className="font-semibold text-teal underline" href="/terms">Terms</Link>.
+        See also our <Link className="inline-flex min-h-[44px] items-center break-all font-semibold text-teal underline" href="/privacy">Privacy</Link> and{" "}
+        <Link className="inline-flex min-h-[44px] items-center break-all font-semibold text-teal underline" href="/terms">Terms</Link>.
       </p>
     </section>
   </Shell>);

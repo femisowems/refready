@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { STATUS_LABEL } from "@/lib/domain";
 import SiteHeader from "./SiteHeader";
-import { AppAccountMenu } from "./AccountMenu";
+import AppHeader, { type AppNavActive } from "./AppHeader";
 
 export function Logo() {
-  return (<Link href="/" className="flex items-center gap-2 font-head text-xl font-bold" aria-label="RefReady home">
+  return (<Link href="/" className="flex min-h-[44px] w-fit items-center gap-2 font-head text-xl font-bold" aria-label="RefReady home">
     <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-teal text-white" aria-hidden>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12.5l5 5L20 6.5" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
     </span><span>Ref<span className="text-teal">Ready</span></span></Link>);
@@ -24,9 +24,9 @@ const FOOTER_COLS: [string, [string, string][]][] = [
 ];
 export function FullFooter() {
   return (<footer className="mt-20 overflow-hidden rounded-t-[2rem] bg-teal-deep text-white">
-    <div className="grid gap-10 px-6 py-12 sm:px-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
-      <div>
-        <Link href="/" className="flex items-center gap-2 font-head text-xl font-bold" aria-label="RefReady home">
+    <div className="grid grid-cols-2 gap-x-6 gap-y-8 px-5 py-10 sm:px-10 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:gap-10 md:py-12">
+      <div className="col-span-2 md:col-span-1">
+        <Link href="/" className="flex min-h-[44px] w-fit items-center gap-2 font-head text-xl font-bold" aria-label="RefReady home">
           <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-mint text-teal-deep" aria-hidden>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12.5l5 5L20 6.5" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
           </span><span>Ref<span className="text-mint">Ready</span></span></Link>
@@ -36,30 +36,23 @@ export function FullFooter() {
         <nav key={title} aria-label={title}>
           <h2 className="font-head text-sm font-bold uppercase tracking-wide text-mint">{title}</h2>
           <ul className="mt-4 space-y-2.5 text-[#D9EFF5]">
-            {links.map(([label, href]) => (<li key={label}><Link className="inline-block py-0.5 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint" href={href}>{label}</Link></li>))}
+            {links.map(([label, href]) => (<li key={label}><Link className="flex min-h-[44px] items-center break-words hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint" href={href}>{label}</Link></li>))}
           </ul>
         </nav>))}
     </div>
-    <div className="border-t border-white/15 px-6 py-5 text-sm text-[#BFE6EF] sm:px-10">© 2026 RefReady · Built by StarterDev · Free while in beta · Not a background check</div>
+    <div className="border-t border-white/15 px-5 py-5 text-sm leading-relaxed text-[#BFE6EF] sm:px-10">© 2026 RefReady · Built by StarterDev · Free while in beta · Not a background check</div>
   </footer>);
 }
 export function Shell({ children, nav, footer = "slim" }: { children: React.ReactNode; nav?: React.ReactNode; footer?: "slim" | "full" }) {
-  return (<div className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 sm:px-6">
-    {footer === "full" ? <SiteHeader /> : <header className="flex flex-wrap items-center justify-between gap-3 py-5"><Logo />{nav}</header>}
-    <main className="flex-1 pb-4">{children}</main>
+  return (<div className="mx-auto flex min-h-screen w-full min-w-0 max-w-6xl flex-col px-4 sm:px-6">
+    {footer === "full" ? <SiteHeader /> : nav ? nav : <header className="flex flex-wrap items-center justify-between gap-3 py-5"><Logo /></header>}
+    <main className="min-w-0 flex-1 pb-4">{children}</main>
     {footer === "full" ? <FullFooter /> : (
     <footer className="border-t border-tint py-8 text-sm text-muted dark:border-[#12333F]">
-      RefReady — free while in beta. Not a background check. Consent-first, expiring links, no referee accounts. Built by StarterDev. <Link className="font-semibold text-teal underline" href="/privacy">Privacy</Link> · <Link className="font-semibold text-teal underline" href="/terms">Terms</Link>
+      <p className="leading-relaxed">RefReady — free while in beta. Not a background check. Consent-first, expiring links, no referee accounts. Built by StarterDev.</p>
+      <p className="mt-1 flex flex-wrap items-center gap-x-2"><Link className="inline-flex min-h-[44px] items-center font-semibold text-teal underline" href="/privacy">Privacy</Link><span aria-hidden>·</span><Link className="inline-flex min-h-[44px] items-center font-semibold text-teal underline" href="/terms">Terms</Link></p>
     </footer>)}</div>);
 }
-export function AppNav({ active }: { active?: "dashboard" | "new-packet" | "settings" } = {}) {
-  const item = (key: typeof active) => key && key === active
-    ? "btn !px-4 !py-2"
-    : "btn-secondary !px-4 !py-2";
-  return (<nav className="flex flex-wrap items-center gap-2 text-sm font-semibold" aria-label="App" data-tour="nav">
-    <Link className={item("dashboard")} href="/dashboard" aria-current={active === "dashboard" ? "page" : undefined}>Dashboard</Link>
-    <Link className={item("new-packet")} href="/packets/new" aria-current={active === "new-packet" ? "page" : undefined}>New packet</Link>
-    <Link className={item("settings")} href="/settings" aria-current={active === "settings" ? "page" : undefined}>Settings</Link>
-    <AppAccountMenu />
-  </nav>);
+export function AppNav({ active }: { active?: AppNavActive } = {}) {
+  return <AppHeader active={active} />;
 }

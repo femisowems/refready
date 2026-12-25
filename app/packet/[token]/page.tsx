@@ -19,7 +19,7 @@ export default async function PacketView({ params }: { params: Promise<{ token: 
   const shown = packet.referees.filter((r) => r.slot === "primary" || (share.showBackup && r.slot === "backup"));
   return (<Shell><section className="mx-auto mt-6 max-w-3xl">
     <p className="pill">Link expires {share.expiresAt.toLocaleDateString()} · shared by the candidate</p>
-    <h1 className="mt-3 text-3xl font-bold">Reference packet — {packet.owner.name ?? packet.owner.email}</h1>
+    <h1 className="mt-3 break-words text-[1.75rem] font-bold leading-tight sm:text-3xl">Reference packet — {packet.owner.name ?? packet.owner.email}</h1>
     <p className="mt-1 text-muted">{packet.roleTitle} · prepared for {packet.employerName}</p>
     <div className="card mt-6 !bg-tint dark:!bg-[#12333F]"><h2 className="font-bold">What this is — and is not</h2>
       <p className="mt-1 text-sm text-muted">Contact details, consent, and availability confirmed by each referee through RefReady. Not a background check and not an endorsement by RefReady. Please run your own reference process. Labels below say exactly what was confirmed.</p></div>
@@ -29,7 +29,7 @@ export default async function PacketView({ params }: { params: Promise<{ token: 
       const answers = (() => { try { return JSON.parse(resp?.answers ?? "{}"); } catch { return {}; } })();
       const strengths = Array.isArray(answers.strengths) ? answers.strengths : [];
       return (<article key={r.id} className="card">
-        <div className="flex gap-3"><Avatar name={r.name} /><div>
+        <div className="flex min-w-0 gap-3"><Avatar name={r.name} /><div className="min-w-0">
           <h2 className="text-xl font-bold">{resp?.confirmedName ?? r.name}</h2>
           <p className="text-sm text-muted">{[resp?.confirmedTitle ?? r.title, resp?.confirmedCompany ?? r.company].filter(Boolean).join(", ")}{r.relationship ? ` · ${r.relationship}` : ""}</p></div></div>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -39,7 +39,7 @@ export default async function PacketView({ params }: { params: Promise<{ token: 
           <span className="pill">{activeConsents.length ? "Consent on record" : "Consent pending"}</span>
         </div>
         <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
-          <div><dt className="font-semibold">Email</dt><dd>{resp?.confirmedEmail ?? r.email}</dd></div>
+          <div className="min-w-0"><dt className="font-semibold">Email</dt><dd className="break-all">{resp?.confirmedEmail ?? r.email}</dd></div>
           <div><dt className="font-semibold">Phone</dt><dd>{resp?.confirmedPhone ?? r.phone ?? "Not provided"}</dd></div>
           <div><dt className="font-semibold">Preferred contact</dt><dd>{resp?.preferredContact ?? "—"}</dd></div>
           <div><dt className="font-semibold">Availability</dt><dd>{resp?.availability ?? "—"}{resp?.timezone ? ` (${resp.timezone})` : ""}</dd></div>

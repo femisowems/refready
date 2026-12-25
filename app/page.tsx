@@ -20,11 +20,11 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
       </div>
     <section className="relative mx-auto max-w-3xl px-4 pt-12 text-center sm:pt-16">
       <p className="pill">Free while in beta — no card required</p>
-      <h1 className="mt-5 text-4xl font-extrabold leading-tight sm:text-6xl">References, <span className="text-teal">ready</span> before they ask.</h1>
+      <h1 className="mt-5 text-[2.35rem] font-extrabold leading-[1.08] sm:text-6xl sm:leading-tight">References, <span className="text-teal">ready</span> before they ask.</h1>
       <p className="mx-auto mt-5 max-w-2xl text-lg text-muted">Collect consent, correct contact details, availability, and a backup reference — then share one expiring packet your employer can actually use.</p>
-      <div className="mt-7 flex flex-wrap justify-center gap-3">
-        <Link href="/login" className="btn">Build my packet — free</Link>
-        <Link href="/employer/new" className="btn-secondary">Ask a candidate for references</Link>
+      <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">
+        <Link href="/login" className="btn w-full sm:w-auto">Build my packet — free</Link>
+        <Link href="/employer/new" className="btn-secondary w-full sm:w-auto">Ask a candidate for references</Link>
       </div>
       <p className="mt-4 text-sm text-muted">No referee account. No public profile. You control who sees what, and for how long.</p>
     </section>
@@ -38,7 +38,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
         <article key={t} className="card !bg-tint dark:!bg-[#102A33]"><h2 className="text-lg font-bold">{t}</h2><p className="mt-2 text-muted">{d}</p></article>))}
     </section>
 
-    <section id="how-it-works" className="mt-16 scroll-mt-8 rounded-[2rem] bg-tint p-6 dark:bg-[#0E2A35] sm:p-10" aria-label="How it works">
+    <section id="how-it-works" className="mt-16 scroll-mt-8 rounded-[2rem] bg-tint p-5 sm:p-10 dark:bg-[#0E2A35] sm:p-10" aria-label="How it works">
       <h2 className="text-3xl font-bold">One packet, four doors in</h2>
       <ol className="mt-6 grid gap-6 md:grid-cols-2">
         {[["Candidate prepares ahead", "Build a bench of primaries plus a backup before an offer lands.", "/login"],
@@ -47,7 +47,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
           ["Ask a previous employer", "Request a shareable reference plus private feedback only you can see.", "/self-request/new"]].map(([t, d, href], idx) => (
           <li key={t} className="card flex h-full flex-col border border-transparent transition hover:border-mint hover:shadow-[0_8px_28px_rgba(8,63,79,0.14)]"><p className="font-head text-3xl font-extrabold text-teal">{idx + 1}</p>
             <h3 className="mt-2 text-lg font-bold">{t}</h3><p className="mb-5 mt-1 text-muted">{d}</p>
-            <Link href={href} aria-label={`Start: ${t}`} className="btn group mt-auto self-start !px-6 shadow-[0_4px_14px_rgba(14,116,144,0.35)] transition hover:shadow-[0_6px_18px_rgba(14,116,144,0.45)] focus-visible:ring-offset-2">Start <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span></Link></li>))}
+            <Link href={href} aria-label={`Start: ${t}`} className="btn group mt-auto w-full self-start sm:w-auto !px-6 shadow-[0_4px_14px_rgba(14,116,144,0.35)] transition hover:shadow-[0_6px_18px_rgba(14,116,144,0.45)] focus-visible:ring-offset-2">Start <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span></Link></li>))}
       </ol>
     </section>
 
@@ -68,7 +68,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
       <p className="mt-2 text-muted">The short version: consent first, no referee accounts, free while in beta.</p>
       <div className="mt-6"><Faq limit={4} /></div>
       <p className="mt-6"><Link className="btn-secondary" href="/faq">See all questions →</Link></p>
-      <p className="mt-6 text-muted">Still curious? <Link className="font-semibold text-teal underline" href="/contact">Contact us</Link> — we read everything.</p>
+      <p className="mt-6 text-muted">Still curious? <Link className="inline-flex min-h-[44px] items-center font-semibold text-teal underline" href="/contact">Contact us</Link> — we read everything.</p>
     </section>
   </Shell>);
 }

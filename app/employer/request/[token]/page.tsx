@@ -19,7 +19,7 @@ export default async function EmployerRequestPage({ params }: { params: Promise<
   const ready = readyCount(referees);
   if (isEmployer) return (<Shell><section className="mx-auto mt-6 max-w-2xl">
     <p className="pill">Live status · same view the candidate sees</p>
-    <h1 className="mt-3 text-3xl font-bold">{reqRow.candidateName} — {reqRow.roleTitle}</h1>
+    <h1 className="mt-3 break-words text-[1.75rem] font-bold leading-tight sm:text-3xl">{reqRow.candidateName} — {reqRow.roleTitle}</h1>
     <p className="mt-1 text-muted">{ready} of {reqRow.requiredCount} references ready for {reqRow.employerName}.</p>
     <div className="mt-4 h-2.5 rounded-full bg-tint"><div className="h-2.5 rounded-full bg-teal" style={{ width: `${Math.min(100, (ready / reqRow.requiredCount) * 100)}%` }} /></div>
     {referees.length === 0 ? <p className="card mt-6 text-muted">Waiting for the candidate to consent and add referees.</p> :
@@ -32,13 +32,13 @@ export default async function EmployerRequestPage({ params }: { params: Promise<
       <h2 className="font-bold">Packet ready</h2>
       <p className="mt-1 text-sm text-muted">Completed, consented references:</p>
       <ul className="mt-2 space-y-1 text-sm">{referees.filter((r) => r.status === "completed").map((r) => (
-        <li key={r.id}><strong>{r.response?.confirmedName ?? r.name}</strong> — {r.response?.confirmedEmail ?? r.email}
+        <li key={r.id} className="break-all"><strong>{r.response?.confirmedName ?? r.name}</strong> — {r.response?.confirmedEmail ?? r.email}
         {r.response?.confirmedPhone ? ` · ${r.response.confirmedPhone}` : ""}</li>))}</ul>
       <p className="mt-2 text-sm text-muted">The candidate can also send you an expiring packet link with full details and a call guide.</p></section>)}
   </section></Shell>);
   return (<Shell><section className="mx-auto mt-6 max-w-2xl">
     <p className="pill">{reqRow.employerName} asked for {reqRow.requiredCount} references</p>
-    <h1 className="mt-3 text-3xl font-bold">Hi {reqRow.candidateName} — references for {reqRow.roleTitle}</h1>
+    <h1 className="mt-3 break-words text-[1.75rem] font-bold leading-tight sm:text-3xl">Hi {reqRow.candidateName} — references for {reqRow.roleTitle}</h1>
     <p className="mt-2 text-muted">Share an existing bench in one tap (each referee re-confirms consent for {reqRow.employerName}), or add referees now in about two minutes and RefReady sends the invites. You and {reqRow.employerName} see the same live status, including unreachable alerts.</p>
     {reqRow.note && <blockquote className="card mt-4">“{reqRow.note}”</blockquote>}
     <div className="mt-6 grid gap-3 sm:grid-cols-2">
