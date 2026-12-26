@@ -44,7 +44,7 @@ export function FullFooter() {
   </footer>);
 }
 export function AppFooter() {
-  const miniNav: [string, string][] = [["Dashboard", "/dashboard"], ["Packets", "/dashboard"], ["Settings", "/settings"], ["Help", "/faq"]];
+  const miniNav: [string, string][] = [["Home", "/dashboard"], ["Ask", "/ask"], ["Share", "/share"], ["Settings", "/settings"]];
   const legal: [string, string][] = [["Privacy", "/privacy"], ["Terms", "/terms"], ["Contact", "/contact"]];
   return (<footer className="mt-16 overflow-hidden rounded-t-[2rem] bg-teal-deep text-white">
     <div className="flex flex-col gap-2 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">

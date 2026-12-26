@@ -60,7 +60,7 @@ export async function nudgeReferee(fd: FormData) {
   await sendEmail({ to: referee.email, subject: t.subject, text: t.text, html: t.html, template: "reminder", refereeId: referee.id });
   await db.referee.update({ where: { id: referee.id }, data: { lastNudgeAt: new Date(), nudgeCount: { increment: 1 } } });
   await db.activity.create({ data: { packetId: referee.packetId, message: `Nudge sent to ${referee.name}` } });
-  revalidatePath(`/packets/${referee.packetId}`);
+  revalidatePath(`/packets/${referee.packetId}`); revalidatePath("/ask");
 }
 
 export async function activateBackup(fd: FormData) {
@@ -102,7 +102,7 @@ export async function revokeShare(fd: FormData) {
   if (!share) return;
   await db.shareLink.update({ where: { id: share.id }, data: { revokedAt: new Date() } });
   await db.capabilityToken.updateMany({ where: { shareLinkId: share.id }, data: { revokedAt: new Date() } });
-  revalidatePath(`/packets/${share.packetId}`);
+  revalidatePath(`/packets/${share.packetId}`); revalidatePath("/share");
 }
 
 // Employer asks candidate / People Ops on behalf. Creates request + candidate
