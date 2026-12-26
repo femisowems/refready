@@ -39,8 +39,8 @@ export default function AccountMenu({ user, firstNameOnly = false }: { user: Use
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false); }}>
       <button ref={btnRef} type="button" aria-expanded={open} aria-haspopup="menu" aria-controls="rr-account-menu" aria-label={`Account menu for ${user.name ?? user.email}`}
         onClick={() => { if (!open) window.dispatchEvent(new CustomEvent("refready:menu-open", { detail: "account" })); setOpen(!open); }}
-        className="flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-full bg-tint py-1.5 pl-1.5 pr-3 min-[430px]:pr-4 font-semibold text-teal-deep hover:bg-[#D3EAF0] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:bg-[#12333F] dark:text-[#E6F4F7]">
-        <span aria-hidden className="grid h-8 w-8 place-items-center rounded-full bg-teal font-head text-xs font-bold text-white">{initials}</span>
+        className="flex min-h-[40px] min-w-[44px] items-center gap-1.5 rounded-full bg-tint py-1 pl-1 pr-2.5 min-[430px]:pr-4 font-semibold text-teal-deep hover:bg-[#D3EAF0] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:bg-[#12333F] dark:text-[#E6F4F7]">
+        <span aria-hidden className="grid h-7 w-7 place-items-center rounded-full bg-teal font-head text-xs font-bold text-white">{initials}</span>
         <span className={`max-w-[7rem] truncate ${firstNameOnly ? "hidden min-[430px]:inline" : ""}`}>{firstNameOnly ? (user.name?.trim().split(/\s+/)[0] ?? user.email) : (user.name ?? user.email)}</span>
         <svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" className={`transition-transform ${open ? "rotate-180" : ""}`}><path d="M5 9l7 7 7-7" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>

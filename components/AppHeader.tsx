@@ -42,7 +42,7 @@ function ActivityBell() {
   return (
     <div ref={ref} className="relative">
       <button ref={btnRef} type="button" aria-expanded={open} aria-haspopup="dialog" aria-controls="rr-activity-panel" aria-label={hasActivity ? `Activity, ${items!.length} recent updates` : "Activity"} onClick={() => { if (!open) window.dispatchEvent(new CustomEvent("refready:menu-open", { detail: "bell" })); setOpen(!open); }}
-        className="relative grid h-11 w-11 place-items-center rounded-full bg-tint text-teal-deep hover:bg-[#D3EAF0] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:bg-[#12333F] dark:text-[#E6F4F7]">
+        className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-tint text-teal-deep hover:bg-[#D3EAF0] focus:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:bg-[#12333F] dark:text-[#E6F4F7]">
         <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 3h-15L6 16Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><path d="M10 21a2.2 2.2 0 0 0 4 0" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
         {hasActivity && <span aria-hidden className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-mint ring-2 ring-white dark:ring-[#0B1E26]" />}
       </button>
@@ -99,14 +99,14 @@ export default function AppHeader() {
           {MENUS.map((m) => {
             const isActive = m.key === active; const isOpen = m.key === openKey;
             return (
-              <span key={m.key} className="flex items-center" onMouseEnter={() => hoverOpen(m.key)} onMouseLeave={scheduleClose}>
+              <span key={m.key} className={`flex items-center rounded-full ${isActive||isOpen ? "bg-tint dark:bg-[#12333F]" : "hover:bg-tint dark:hover:bg-[#12333F]"}`} onMouseEnter={() => hoverOpen(m.key)} onMouseLeave={scheduleClose}>
                 <Link href={m.href} aria-current={isActive ? (pathname === m.href ? "page" : true) : undefined}
-                  className={`flex min-h-[44px] items-center gap-1.5 rounded-full py-2 pl-3 pr-1 font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-teal ${isActive ? "bg-tint text-teal-deep dark:bg-[#12333F] dark:text-white" : "text-muted hover:bg-tint hover:text-teal-deep dark:hover:bg-[#12333F] dark:hover:text-white"}`}>
+                  className={`flex min-h-[44px] items-center gap-1.5 rounded-l-full py-2 pl-3 pr-1 font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-teal ${isActive||isOpen ? "text-teal-deep dark:text-white" : "text-muted hover:text-teal-deep dark:hover:text-white"}`}>
                   <span aria-hidden className="text-teal">{m.icon}</span>{m.label}
                 </Link>
                 <button ref={(el) => { chevronRefs.current[m.key] = el; }} type="button" aria-expanded={isOpen} aria-haspopup="true" aria-controls={`rr-mega-${m.key}`} aria-label={`${m.label} menu`} onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); cancelClose(); setPinned(true); openMenu(m.key); requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>("a")?.focus()); } }}
                   onClick={() => { if (isOpen && pinned) closeMenu(); else { cancelClose(); setPinned(true); openMenu(m.key); } }}
-                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-teal ${isActive ? "bg-tint text-teal-deep dark:bg-[#12333F] dark:text-white" : "text-muted hover:bg-tint dark:hover:bg-[#12333F]"}`}>
+                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-r-full focus:outline-none focus-visible:ring-2 focus-visible:ring-teal ${isActive||isOpen ? "border-l border-teal/15 text-teal-deep dark:border-white/15 dark:text-white" : "border-l border-transparent text-muted"}`}>
                   <svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" className={`transition-transform ${isOpen ? "rotate-180" : ""}`}><path d="M5 9l7 7 7-7" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </button>
               </span>);
@@ -115,7 +115,7 @@ export default function AppHeader() {
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
           <ActivityBell />
           {user && <AccountMenu user={user} firstNameOnly />}
-          <Link href="/packets/new" aria-label="New packet" className="btn !min-h-[44px] !px-3.5 !py-2 text-sm sm:!px-4"><span aria-hidden>+</span><span className="sm:hidden">New</span><span className="hidden sm:inline">New packet</span></Link>
+          <Link href="/packets/new" aria-label="New packet" className="btn !min-h-[40px] !px-3.5 !py-1.5 text-sm sm:!px-4"><span aria-hidden>+</span><span className="sm:hidden">New</span><span className="hidden sm:inline">New packet</span></Link>
         </div>
       </header>
 
