@@ -9,7 +9,7 @@ type Activity = { id: string; message: string; createdAt: string; packetId: stri
 type Item = [string, string, string];
 type MenuDef = { key: AppNavKey; label: string; href: string; icon: React.ReactNode; columns: [string, Item[]][]; featured: [string, string, string, string] };
 
-const ic = (d: React.ReactNode) => (<svg aria-hidden width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{d}</svg>);
+const ic = (d: React.ReactNode) => (<svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{d}</svg>);
 const MENUS: MenuDef[] = [
   { key: "home", label: "Home", href: "/dashboard", icon: ic(<><path d="M3 11 12 4l9 7" /><path d="M5 10v10h14V10" /></>),
     columns: [["Overview", [["Dashboard", "Readiness and your packets at a glance.", "/dashboard"], ["Packets", "Every packet, its references and status.", "/dashboard#packets"]]],
@@ -101,7 +101,7 @@ export default function AppHeader() {
             return (
               <span key={m.key} className={`flex items-center rounded-full ${isActive||isOpen ? "bg-tint dark:bg-[#12333F]" : "hover:bg-tint dark:hover:bg-[#12333F]"}`} onMouseEnter={() => hoverOpen(m.key)} onMouseLeave={scheduleClose}>
                 <Link href={m.href} aria-current={isActive ? (pathname === m.href ? "page" : true) : undefined}
-                  className={`flex min-h-[44px] items-center gap-1.5 rounded-l-full py-2 pl-3 pr-1 font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-teal ${isActive||isOpen ? "text-teal-deep dark:text-white" : "text-muted hover:text-teal-deep dark:hover:text-white"}`}>
+                  className={`flex min-h-[44px] items-center gap-1.5 rounded-l-full py-2 pl-3 pr-1 text-[15px] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-teal ${isActive||isOpen ? "text-teal-deep dark:text-white" : "text-muted hover:text-teal-deep dark:hover:text-white"}`}>
                   <span aria-hidden className="text-teal">{m.icon}</span>{m.label}
                 </Link>
                 <button ref={(el) => { chevronRefs.current[m.key] = el; }} type="button" aria-expanded={isOpen} aria-haspopup="true" aria-controls={`rr-mega-${m.key}`} aria-label={`${m.label} menu`} onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); cancelClose(); setPinned(true); openMenu(m.key); requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>("a")?.focus()); } }}
@@ -124,22 +124,22 @@ export default function AppHeader() {
           onKeyDown={(e) => { if (!["ArrowDown","ArrowUp","Home","End"].includes(e.key)) return; const links = Array.from(panelRef.current?.querySelectorAll<HTMLElement>("a") ?? []); const i = links.indexOf(document.activeElement as HTMLElement); if (i < 0) return; e.preventDefault(); const n = e.key === "Home" ? 0 : e.key === "End" ? links.length - 1 : (i + (e.key === "ArrowDown" ? 1 : -1) + links.length) % links.length; links[n]?.focus(); }}
           className="absolute inset-x-0 top-full z-40" role="region" aria-label={`${openDef.label} menu`}>
           <div aria-hidden className="absolute inset-x-0 -top-6 h-6" />
-          <div className="rr-menu-panel max-h-[min(calc(100dvh-11rem),36rem)] overflow-y-auto overscroll-contain rounded-[1.5rem] border border-tint dark:border-[#12333F] sm:max-h-[min(75dvh,36rem)] bg-white shadow-[0_16px_48px_rgba(8,63,79,0.18)] dark:bg-[#102A33]">
-            <div className="flex items-center justify-between px-4 pt-2 sm:px-6"><p className="font-head text-sm font-bold text-teal-deep dark:text-white">{openDef.label}</p><button type="button" onClick={() => { const k = openDef.key; closeMenu(); chevronRefs.current[k]?.focus(); }} aria-label={`Close ${openDef.label} menu`} className="grid h-11 w-11 place-items-center rounded-full hover:bg-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:hover:bg-[#12333F]"><svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg></button></div>
-            <div className="grid gap-2 px-4 pb-4 sm:grid-cols-2 sm:gap-6 sm:px-6 sm:pb-6">
+          <div className="rr-menu-panel max-h-[min(calc(100dvh-11rem),36rem)] overflow-y-auto overscroll-contain rounded-2xl border border-tint/70 dark:border-[#12333F] sm:max-h-[min(75dvh,36rem)] bg-white shadow-[0_8px_28px_rgba(8,63,79,0.10)] dark:bg-[#102A33]">
+            <div className="flex items-center justify-between px-4 pt-2 sm:px-6"><p className="text-[13px] font-medium text-muted dark:text-[#BFE6EF]">{openDef.label}</p><button type="button" onClick={() => { const k = openDef.key; closeMenu(); chevronRefs.current[k]?.focus(); }} aria-label={`Close ${openDef.label} menu`} className="grid h-11 w-11 place-items-center rounded-full hover:bg-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:hover:bg-[#12333F]"><svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg></button></div>
+            <div className="grid gap-1 px-3 pb-3 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-2 sm:px-5 sm:pb-4">
               {openDef.columns.map(([title, items]) => (
                 <div key={title}>
-                  <h2 className="px-3 font-head text-xs font-bold uppercase tracking-wide text-teal dark:text-mint">{title}</h2>
-                  <ul className="mt-1 space-y-1 sm:mt-2">{items.map(([label, desc, href]) => (
-                    <li key={label}><Link href={href} onClick={closeMenu} className="flex min-h-[44px] gap-3 rounded-xl px-3 py-2.5 hover:bg-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:hover:bg-[#12333F]">
-                      <span aria-hidden className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-tint text-teal dark:bg-[#12333F]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M4 12.5l5 5L20 6.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-                      <span className="min-w-0"><span className="block font-head text-sm font-bold text-ink dark:text-[#E6F4F7]">{label}</span><span className="block text-sm leading-snug text-muted dark:text-[#BFE6EF]">{desc}</span></span>
+                  <h2 className="px-2.5 text-xs font-semibold text-muted dark:text-[#8FC7D4]">{title}</h2>
+                  <ul className="mt-0.5">{items.map(([label, desc, href]) => (
+                    <li key={label}><Link href={href} onClick={closeMenu} className="flex min-h-[44px] gap-2 rounded-lg px-2.5 py-2 hover:bg-tint/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:hover:bg-[#12333F]/70">
+                      <span aria-hidden className="mt-[3px] shrink-0 text-teal/70 dark:text-mint/80"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M4 12.5l5 5L20 6.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+                      <span className="min-w-0"><span className="block text-sm font-medium text-ink dark:text-[#E6F4F7]">{label}</span><span className="block text-[13px] leading-snug text-muted dark:text-[#A9CBD4]">{desc}</span></span>
                     </Link></li>))}</ul>
                 </div>))}
             </div>
-            <div className="flex flex-col gap-3 bg-teal-deep px-5 py-4 text-white sm:flex-row sm:items-center sm:px-6">
-              <div className="min-w-0 flex-1"><p className="font-head font-bold">{openDef.featured[0]}</p><p className="text-sm text-[#BFE6EF]">{openDef.featured[1]}</p></div>
-              <Link href={openDef.featured[3]} onClick={closeMenu} className="btn w-full shrink-0 !bg-mint !text-teal-deep hover:!bg-white sm:w-auto">{openDef.featured[2]}</Link>
+            <div className="flex flex-col gap-1 border-t border-tint/70 bg-tint/40 px-5 py-3 dark:border-[#12333F] dark:bg-[#0E242E] sm:flex-row sm:items-center sm:gap-4 sm:px-5">
+              <p className="min-w-0 flex-1 text-[13px] text-muted dark:text-[#A9CBD4]"><span className="font-medium text-ink dark:text-[#E6F4F7]">{openDef.featured[0]}.</span> {openDef.featured[1]}</p>
+              <Link href={openDef.featured[3]} onClick={closeMenu} className="inline-flex min-h-[44px] shrink-0 items-center gap-1 text-sm font-medium text-teal hover:text-teal-deep hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:text-mint">{openDef.featured[2]} <span aria-hidden>→</span></Link>
             </div>
           </div>
         </div>)}
