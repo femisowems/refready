@@ -41,3 +41,7 @@ html.dark .dot-grid { background-image: url("data:image/svg+xml,%3Csvg xmlns='ht
 .rr-drift-alt { animation: rr-drift-alt 18s ease-in-out infinite; }
 .rr-pulse-dot { animation: rr-pulse-dot 2.4s ease-in-out infinite; }
 .rr-slide-in { animation: rr-slide-in .45s ease-out; }
+
+html.high-contrast .rr-menu-panel { border: 2px solid #000 !important; background: #fff !important; color: #000 !important; }
+html.high-contrast .rr-menu-panel a, html.high-contrast .rr-menu-panel p, html.high-contrast .rr-menu-panel h2 { color: #000 !important; }
+html.high-contrast a:focus-visible, html.high-contrast button:focus-visible { outline: 3px solid #000; outline-offset: 2px; }
