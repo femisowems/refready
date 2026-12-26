@@ -51,7 +51,7 @@ export default function AccountMenu({ user, firstNameOnly = false }: { user: Use
             <p className="truncate text-sm text-muted dark:text-[#BFE6EF]">{user.email}</p>
           </div>
           <div className="border-t border-tint py-1 dark:border-[#12333F]">
-            {[["Dashboard", "/dashboard"], ["My packets", "/dashboard"], ["Settings", "/settings"]].map(([label, href]) => (
+            {[["Settings", "/settings"], ["Help / FAQ", "/faq"], ["Take tour", "/dashboard?tour=1"]].map(([label, href]) => (
               <Link key={label} href={href} onClick={() => setOpen(false)} role="menuitem"
                 className="flex min-h-[44px] items-center rounded-xl px-3 font-semibold hover:bg-tint focus:outline-none focus-visible:ring-2 focus-visible:ring-teal dark:hover:bg-[#12333F]">{label}</Link>
             ))}
