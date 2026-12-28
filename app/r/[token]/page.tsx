@@ -30,6 +30,8 @@ export default function RefereePage() {
   const [bookingKind, setBookingKind] = useState<"fill_together" | "employer_call">("fill_together");
   const [slot, setSlot] = useState("");
   const [msg, setMsg] = useState("");
+  const [editLink, setEditLink] = useState("");
+  const [receiptMsg, setReceiptMsg] = useState("");
   const tz = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, []);
 
   async function refresh(): Promise<Data | null> {
@@ -50,7 +52,7 @@ export default function RefereePage() {
     const r = await fetch(`/api/referee/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { setMsg(d.error ?? "Something went wrong."); return false; }
-    setMsg(""); return true;
+    setMsg(""); return d;
   }
   const payload = () => ({ style, answers, ...fields, timezone: tz, shareStatement, sharePrivateFeedback: sharePrivate, consents });
   async function autosave(nextAnswers = answers, nextFields = fields) {
@@ -139,6 +141,18 @@ export default function RefereePage() {
         <p className="mt-3 text-sm text-muted">Changed your mind? You can withdraw consent anytime by contacting {data.candidate} directly, or via our <Link className="font-semibold text-teal underline" href="/contact">contact page</Link>. Withdrawing stops future sharing; it can&apos;t recall a packet already viewed.</p>
       </section>
 
+      {completed && <section className="card mt-5 text-center"><h2 className="text-base font-bold">Your receipt &amp; edit link</h2>
+        <p className="mx-auto mt-1 max-w-xl text-sm text-muted">We emailed your receipt with a secure link to view exactly what you said or make changes — no account or password. The link expires in 30 days; keep it private.</p>
+        {editLink
+          ? <p className="mt-3"><a className="btn" href={editLink}>View what you said / make changes</a></p>
+          : <p className="mt-3"><button type="button" className="btn-secondary" onClick={async () => {
+              const d = await post({ action: "request_edit_link" });
+              if (d) setReceiptMsg(`Fresh receipt and edit link emailed to ${d.emailedTo}. Any older edit link no longer works.`);
+            }}>Email me a fresh receipt &amp; edit link</button></p>}
+        {receiptMsg && <p role="status" className="mt-2 text-sm text-muted">{receiptMsg}</p>}
+        {msg && <p role="alert" className="mt-2 text-sm text-red-700">{msg}</p>}
+      </section>}
+
       <p className="mt-6 text-center text-sm text-muted">Need references of your own one day?{" "}
         <Link className="inline-flex min-h-[44px] items-center font-semibold text-teal underline" href="/">Build your own packet — free while in beta</Link></p>
     </div></Shell>);
@@ -172,7 +186,8 @@ export default function RefereePage() {
     </div>)}
 
     {state === "form" && (<form className="mt-6 space-y-6" onSubmit={async (e) => { e.preventDefault();
-        if (await post({ action: "submit", ...payload() })) { await refresh(); setState("done"); } }}>
+        const d = await post({ action: "submit", ...payload() });
+        if (d) { if (d.editLink) setEditLink(d.editLink); await refresh(); setState("done"); } }}>
       <section className="card space-y-4"><h2 className="text-xl font-bold">Your details, exactly as {data.employer} should list them</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           {[["confirmedName","Full name"],["confirmedTitle","Current title"],["confirmedCompany","Company"],["confirmedEmail","Best email"],["confirmedPhone","Best phone"],["availability","Availability (days/times)"]].map(([k, label]) => (
