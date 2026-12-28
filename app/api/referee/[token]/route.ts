@@ -47,7 +47,7 @@ const bodySchema = z.object({
   signatureName: z.string().max(120).optional(),
   consents: z.record(z.boolean()).optional(),
   declineReason: z.string().max(500).optional(),
-  bookingKind: z.enum(["fill_together", "employer_call"]).optional(),
+  bookingKind: z.enum(["fill_together", "employer_call"]).optional(), candidatePresent: z.boolean().optional(),
   startsAt: z.string().optional(),
 });
 export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
@@ -78,6 +78,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   }
   if (b.action === "book") {
     if (!b.bookingKind || !b.startsAt) return NextResponse.json({ error: "Pick a time." }, { status: 400 });
+    if (b.bookingKind === "fill_together") {
+      await db.consent.create({ data: { refereeId: referee.id, scope: "candidate_present",
+        granted: !!b.candidatePresent, employerName: referee.packet.employerName,
+        roleTitle: referee.packet.roleTitle, expiresAt: new Date(Date.now() + 90 * 86400000) } });
+    }
     const booking = await db.booking.create({ data: { refereeId: referee.id, kind: b.bookingKind,
       startsAt: new Date(b.startsAt), timezone: b.timezone ?? "America/Toronto" } });
     const t = templates.bookingConfirmed({ kind: b.bookingKind, when: booking.startsAt.toLocaleString(), timezone: booking.timezone });

@@ -36,6 +36,7 @@ export default function RefereePage() {
   const [receiptMsg, setReceiptMsg] = useState("");
   const [showDecline, setShowDecline] = useState(false);
   const [declineReason, setDeclineReason] = useState("");
+  const [candidatePresent, setCandidatePresent] = useState(false);
   const tz = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, []);
 
   async function refresh(): Promise<Data | null> {
@@ -199,12 +200,17 @@ export default function RefereePage() {
     {state === "book" && (<div className="card mt-6 space-y-4">
       <h2 className="text-xl font-bold">{bookingKind === "fill_together" ? "Book a fill-it-together call" : "Book the employer call"}</h2>
       <p className="text-sm text-muted">Times shown in your timezone ({tz}). About 15 minutes.</p>
+      {bookingKind === "fill_together" && <div className="rounded-xl bg-tint p-3 text-sm dark:bg-[#12333F]">
+        <p><strong>Confidential by default:</strong> a recruiter/People Ops scribe types while you talk. {data.candidate} cannot co-fill or read your answers.</p>
+        <label className="mt-2 flex items-start gap-3"><input type="checkbox" className="mt-0.5 h-5 w-5" checked={candidatePresent}
+          onChange={(e) => setCandidatePresent(e.target.checked)} />
+          <span>Optional: I explicitly consent to {data.candidate} being present on this call and hearing my answers.</span></label></div>}
       <div className="grid gap-2 sm:grid-cols-2">{slots.map((dt) => (
         <button key={dt.toISOString()} type="button" onClick={() => setSlot(dt.toISOString())}
           className={`rounded-xl px-4 py-3 text-left font-semibold min-h-[44px] ${slot === dt.toISOString() ? "bg-teal text-white" : "bg-tint text-teal-deep dark:bg-[#12333F] dark:text-white"}`}>
           {dt.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</button>))}</div>
       <div className="flex flex-col gap-2 sm:flex-row"><button className="btn w-full sm:w-auto" disabled={!slot} onClick={async () => {
-        if (await post({ action: "book", bookingKind, startsAt: slot, timezone: tz })) { await refresh(); setState("done"); } }}>Confirm booking</button>
+        if (await post({ action: "book", bookingKind, startsAt: slot, timezone: tz, candidatePresent })) { await refresh(); setState("done"); } }}>Confirm booking</button>
       <button className="btn-secondary w-full sm:w-auto" onClick={() => setState("choose")}>Back</button></div>
     </div>)}
 
@@ -231,7 +237,7 @@ export default function RefereePage() {
           <button type="button" onClick={() => setStyle("quick")} className={style === "quick" ? "btn !py-2" : "btn-secondary !py-2"}>Quick taps</button>
           <button type="button" onClick={() => setStyle("written")} className={style === "written" ? "btn !py-2" : "btn-secondary !py-2"}>Short &amp; written</button>
         </div></div>
-        <p className="text-sm text-muted">Both take about 5 minutes and produce the same packet. Switching keeps your answers. Autosaves as you go.</p>
+        <p className="text-sm text-muted">Both take about 5 minutes and produce the same packet. Switching keeps your answers. Autosaves as you go. Be honest and job-related — balanced, specific references help most. The candidate cannot read this unless you tick the public option, so there is no need to soften or inflate.</p>
         {style === "quick" ? QUICK_QUESTIONS.map((q) => (
           <div key={q.id}><p className="label">{q.q}</p>
             {"options" in q && q.options ? <div className="flex flex-wrap gap-2">{q.options.map((o) => {

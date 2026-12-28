@@ -16,7 +16,7 @@ const CARDS = [
       <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-teal-deep dark:bg-[#12333F] dark:text-white">Delivery</span></div>
       <div className="h-2.5 w-4/5 rounded-full bg-white dark:bg-[#12333F]" /><div className="h-2.5 w-3/5 rounded-full bg-white dark:bg-[#12333F]" /></div>) },
   { key: "together", title: "Fill it together on a call", cta: "Book a time",
-    copy: "15 minutes. They type while you talk; you review and consent before submit.",
+    copy: "15 minutes with a recruiter/People Ops scribe by default — the candidate is NOT present unless you explicitly consent. You review before submit.",
     icon: "M4 5h16v11H8l-4 4z M8 9h8 M8 12h5",
     visual: (<div aria-hidden className="flex items-center gap-3">
       <span className="grid h-9 w-9 place-items-center rounded-full bg-teal text-xs font-bold text-white">JE</span>
