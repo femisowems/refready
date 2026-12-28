@@ -19,6 +19,9 @@ export default function EmployerRequestForm({ kind, sent, candidate, progress }:
         <div><label className="label" htmlFor="deadline">Deadline (optional)</label><input id="deadline" name="deadline" type="date" className="input" /></div>
       </div>
       <div><label className="label" htmlFor="note">Note to candidate (optional)</label><textarea id="note" name="note" rows={3} className="input" /></div>
+      <fieldset className="space-y-2"><legend className="label">Custom questions for references (up to 3, optional)</legend>
+      {[1,2,3].map((n) => <input key={n} name={`customQ${n}`} className="input" placeholder={`Question ${n} — job-related only`} maxLength={200} />)}
+      </fieldset>
       <button className="btn w-full" type="submit">Send reference request</button>
       <p className="text-sm text-muted">The candidate consents first and sees the same live status you do. Nothing is shared without each reference&apos;s consent.</p>
     </form></div>);

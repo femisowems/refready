@@ -16,7 +16,7 @@ type ResponseRow = { style?: string; answers?: string; confirmedName?: string | 
   writtenStatement?: string | null; shareStatement?: boolean; privateFeedback?: string | null;
   sharePrivateFeedback?: boolean; wouldWorkAgain?: string | null; signatureName?: string | null;
   submittedAt?: string | null } | null;
-type Data = { candidate: string; employer: string; role: string; kind: string; deadline?: string | null;
+type Data = { candidate: string; employer: string; role: string; kind: string; deadline?: string | null; customQuestions?: string[];
   referee: { name: string; email: string; title?: string; company?: string; status: string };
   response?: ResponseRow; bookings?: BookingRow[]; consents?: ConsentRow[] };
 export default function RefereePage() {
@@ -259,6 +259,16 @@ export default function RefereePage() {
           <p className="mb-1 text-sm text-muted">{q.hint}</p>
           <textarea id={q.id} rows={4} className="input" value={String(answers[q.id] ?? "")}
             onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} onBlur={() => autosave()} /></div>))}
+        {(data.customQuestions ?? []).map((q, i) => (
+          <div key={i}><label className="label" htmlFor={`custom_${i}`}>{q} <span className="text-muted">(asked by {data.employer})</span></label>
+          <textarea id={`custom_${i}`} rows={3} className="input" value={String(answers[`custom_${i}`] ?? "")}
+            onChange={(e) => setAnswers({ ...answers, [`custom_${i}`]: e.target.value, _customQuestions: data.customQuestions })}
+            onBlur={() => autosave()} /></div>))}
+        <div><label className="label" htmlFor="linkedinUrl">LinkedIn / company profile URL (optional)</label>
+          <input id="linkedinUrl" className="input" placeholder="https://www.linkedin.com/in/…"
+            value={String(answers.linkedinUrl ?? "")}
+            onChange={(e) => setAnswers({ ...answers, linkedinUrl: e.target.value })} onBlur={() => autosave()} />
+          <p className="mt-1 text-sm text-muted">Helps the employer confirm who you are. Personal email? A profile link helps — we label verification honestly, never as ID-checked.</p></div>
         <div><label className="label" htmlFor="writtenStatement">Written statement (optional)</label>
         <textarea id="writtenStatement" rows={3} className="input" value={fields.writtenStatement ?? ""}
           onChange={(e) => setFields({ ...fields, writtenStatement: e.target.value })} onBlur={() => autosave()} />
