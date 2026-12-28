@@ -5,14 +5,17 @@ import { db } from "@/lib/db";
 import InfoTip from "@/components/InfoTip";
 import { Shell, AppNav } from "@/components/ui";
 import { readyCount } from "@/lib/domain";
-import { revokeShare } from "@/app/actions";
+import { revokeShare, archiveShare } from "@/app/actions";
+import { archivedShareIds } from "@/lib/share-archive";
 export const dynamic = "force-dynamic";
 
 export default async function SharePage() {
   const user = await currentUser(); if (!user) redirect("/login");
   const packets = await db.packet.findMany({ where: { ownerId: user.id }, orderBy: { updatedAt: "desc" },
     include: { referees: true, shareLinks: { orderBy: { createdAt: "desc" } } } });
-  const links = packets.flatMap((p) => p.shareLinks.map((x) => ({ x, p })));
+  const allLinks = packets.flatMap((p) => p.shareLinks.map((x) => ({ x, p })));
+  const links = allLinks.filter(({ x, p }) => !archivedShareIds(p.note).includes(x.id));
+  const archivedLinks = allLinks.filter(({ x, p }) => archivedShareIds(p.note).includes(x.id));
   const now = new Date();
   const statusOf = (x: (typeof links)[number]["x"]) => x.revokedAt ? "Revoked" : x.expiresAt <= now ? "Expired" : "Active";
   return (<Shell nav={<AppNav />}>
@@ -54,8 +57,19 @@ export default async function SharePage() {
             <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
               <Link href={`/packets/${p.id}`} className="btn-secondary w-full !py-2 sm:w-auto">Open packet</Link>
               {st === "Active" && <form action={revokeShare}><input type="hidden" name="shareId" value={x.id} /><button type="submit" className="btn-secondary w-full !py-2 !text-red-600 sm:w-auto">Revoke</button></form>}
+              <form action={archiveShare}><input type="hidden" name="shareId" value={x.id} />
+                <button type="submit" className="btn-secondary w-full !py-2 sm:w-auto">{st === "Active" ? "Revoke + archive" : "Archive"}</button></form>
             </div>
           </li>); })}</ul>}
+      {archivedLinks.length > 0 && <details className="card mt-4">
+        <summary className="cursor-pointer font-semibold">Archived links ({archivedLinks.length})</summary>
+        <ul className="mt-3 space-y-2 text-sm">{archivedLinks.map(({ x, p }) => (
+          <li key={x.id} className="flex flex-wrap items-center gap-2">
+            <span>{p.employerName} packet{x.recipientEmail ? ` · ${x.recipientEmail}` : ""} · {statusOf(x)} · {x.viewCount} views</span>
+            <form action={archiveShare}><input type="hidden" name="shareId" value={x.id} />
+              <input type="hidden" name="archived" value="0" />
+              <button className="btn-secondary !py-1" type="submit">Restore</button></form>
+          </li>))}</ul></details>}
     </section>
   </Shell>);
 }
