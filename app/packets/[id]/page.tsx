@@ -6,7 +6,9 @@ import { Shell, AppNav, StatusPill, Avatar } from "@/components/ui";
 import { readyCount, readinessChecklist, deriveQuiet, isPersonalEmail } from "@/lib/domain";
 import { readinessPercent, deadlineLabel, relativeTime, fmtDateTime, KIND_LABEL, nextBestAction, shareStatus, parseStrengths } from "@/lib/packet-detail";
 import InfoTip from "@/components/InfoTip";
-import { addReferee, nudgeReferee, activateBackup, archiveReferee, createShare, revokeShare } from "@/app/actions";
+import NudgeButton from "@/components/NudgeButton";
+import { addReferee, activateBackup, archiveReferee, createShare, revokeShare, reuseReferee } from "@/app/actions";
+import { isStale } from "@/lib/reminders";
 export const dynamic = "force-dynamic";
 
 function Stat({ label, value, detail }: { label: string; value: string; detail?: string }) {
@@ -38,6 +40,9 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
   const calls = packet.referees.flatMap((r) => r.bookings).filter((b) => b.status === "booked");
   const totalViews = packet.shareLinks.reduce((n, x) => n + x.viewCount, 0);
   const next = nextBestAction(packet.referees, packet.requiredCount, packet.deadline, activeShares.length > 0, now);
+  const bench = await db.referee.findMany({ where: { packet: { ownerId: user.id },
+      packetId: { not: packet.id }, status: "completed" },
+    include: { response: true, packet: true }, orderBy: { updatedAt: "desc" }, take: 10 });
   const er = packet.employerRequest;
   return (<Shell nav={<AppNav />}>
     <p className="text-sm font-medium text-teal">{KIND_LABEL[packet.kind] ?? packet.kind} · {packet.employerName}</p>
@@ -99,13 +104,24 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
               </div></div>
             <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap [&_form]:w-full sm:[&_form]:w-auto [&_button]:w-full sm:[&_button]:w-auto">
               <Link className="btn-secondary !py-2" href={`/packets/${packet.id}/references/${r.id}`}>View details</Link>
-              {r.status !== "completed" && r.status !== "declined" && <form action={nudgeReferee}><input type="hidden" name="refereeId" value={r.id} /><button className="btn-secondary !py-2" type="submit">Send nudge</button></form>}
+              {r.status !== "completed" && r.status !== "declined" && <NudgeButton refereeId={r.id} lastNudgeAt={r.lastNudgeAt?.toISOString() ?? null} nudgeCount={r.nudgeCount} />}
               {r.slot === "backup" && <form action={activateBackup}><input type="hidden" name="refereeId" value={r.id} /><button className="btn !py-2" type="submit">Activate as primary</button></form>}
               <form action={archiveReferee}><input type="hidden" name="refereeId" value={r.id} /><button className="btn-secondary !py-2" type="submit">{r.slot === "archived" ? "Restore to bench" : "Archive"}</button></form>
             </div>
           </article>); })}
         {packet.referees.length === 0 && <p className="card text-muted">No references yet. Add two primaries and a backup below.</p>}
 
+        {bench.length > 0 && <section className="card space-y-3"><h2 className="text-xl font-bold">Reuse from your bench</h2>
+          <p className="text-sm text-muted">We email them to re-confirm consent for {packet.employerName} — nothing is re-shared until they do.</p>
+          {bench.map((b) => <form key={b.id} action={reuseReferee} className="flex flex-wrap items-center gap-2 text-sm">
+            <input type="hidden" name="packetId" value={packet.id} />
+            <input type="hidden" name="sourceRefereeId" value={b.id} />
+            <span className="font-semibold">{b.name}</span>
+            <span className="text-muted">{b.packet.employerName}{isStale(b.response?.submittedAt, now) ? " · stale (>90 days) — refresh requested" : ""}</span>
+            <select name="slot" className="input !w-auto" aria-label="Slot"><option value="primary">Primary</option><option value="backup">Backup</option></select>
+            <button className="btn-secondary" type="submit">Reuse + re-confirm</button>
+          </form>)}
+        </section>}
         <form action={addReferee} className="card space-y-4">
           <h2 className="text-xl font-bold">Add a reference <InfoTip /></h2>
           <p className="text-sm text-muted">The people who&apos;ll vouch for your work — usually a former manager, client, or senior teammate. We ask their permission first.</p>

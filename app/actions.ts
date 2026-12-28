@@ -7,6 +7,7 @@ import { currentUser, destroySession } from "@/lib/auth";
 import { createToken, appUrl } from "@/lib/tokens";
 import { sendEmail, templates } from "@/lib/email";
 import { rateLimit } from "@/lib/rate-limit";
+import { NUDGE_COOLDOWN_MS, NUDGE_MAX, nudgeCooldownUntil } from "@/lib/nudge";
 
 async function requireUser() { const u = await currentUser(); if (!u) redirect("/login"); return u; }
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -51,16 +52,29 @@ export async function addReferee(fd: FormData) {
   revalidatePath(`/packets/${packetId}`); redirect(`/packets/${packetId}`);
 }
 
-export async function nudgeReferee(fd: FormData) {
+export interface NudgeState { status: "idle" | "sent" | "cooldown" | "capped" | "error"; message: string }
+export async function nudgeReferee(_prev: NudgeState, fd: FormData): Promise<NudgeState> {
   const user = await requireUser();
   const referee = await db.referee.findFirst({ where: { id: s(fd, "refereeId"), packet: { ownerId: user.id } }, include: { packet: true } });
-  if (!referee) return;
+  if (!referee) return { status: "error", message: "Reference not found." };
+  if (referee.nudgeCount >= NUDGE_MAX) return { status: "capped",
+    message: `Nudge limit reached (${NUDGE_MAX} of ${NUDGE_MAX}) — try activating your backup. No email sent.` };
+  // Atomic claim: only one nudge per 24h, even under repeated clicks.
+  const cutoff = new Date(Date.now() - NUDGE_COOLDOWN_MS);
+  const claim = await db.referee.updateMany({
+    where: { id: referee.id, nudgeCount: { lt: NUDGE_MAX }, OR: [{ lastNudgeAt: null }, { lastNudgeAt: { lt: cutoff } }] },
+    data: { lastNudgeAt: new Date(), nudgeCount: { increment: 1 } } });
+  if (claim.count === 0) {
+    const until = nudgeCooldownUntil(referee.lastNudgeAt);
+    return { status: "cooldown",
+      message: `Already nudged recently — next nudge available ${until?.toLocaleString() ?? "tomorrow"}. No email sent.` };
+  }
   const raw = await createToken({ purpose: "referee_invite", refereeId: referee.id, packetId: referee.packetId, days: 21, email: referee.email });
   const t = templates.reminder({ candidate: user.name ?? user.email, employer: referee.packet.employerName, link: appUrl(`/r/${raw}`) });
   await sendEmail({ to: referee.email, subject: t.subject, text: t.text, html: t.html, template: "reminder", refereeId: referee.id });
-  await db.referee.update({ where: { id: referee.id }, data: { lastNudgeAt: new Date(), nudgeCount: { increment: 1 } } });
   await db.activity.create({ data: { packetId: referee.packetId, message: `Nudge sent to ${referee.name}` } });
   revalidatePath(`/packets/${referee.packetId}`); revalidatePath("/ask");
+  return { status: "sent", message: `Reminder emailed to ${referee.name}.` };
 }
 
 export async function activateBackup(fd: FormData) {
