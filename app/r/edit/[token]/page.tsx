@@ -145,7 +145,7 @@ export default function RefereeEditPage() {
           onChange={(e) => setFields({ ...fields, writtenStatement: e.target.value })} />
         <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={shareStatement} onChange={(e) => setShareStatement(e.target.checked)} /> Share this statement in the packet</label></div>
         {(data.kind === "self_request" || !!resp.privateFeedback) && (
-        <div><label className="label" htmlFor="privateFeedback">Private feedback for {data.candidate} (only they see this)</label>
+        <div><label className="label" htmlFor="privateFeedback">Private feedback for {data.candidate} — they asked for this and WILL read it; employers never see it unless you opt in below</label>
         <textarea id="privateFeedback" rows={3} className="input" value={fields.privateFeedback ?? ""}
           onChange={(e) => setFields({ ...fields, privateFeedback: e.target.value })} />
         <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={sharePrivate} onChange={(e) => setSharePrivate(e.target.checked)} /> Also allow this feedback in the employer packet</label></div>)}
@@ -155,7 +155,8 @@ export default function RefereeEditPage() {
         {([["be_reference", `I agree to be a professional reference for ${data.candidate} for ${data.role} at ${data.employer}.`],
            ["share_contact", `${data.candidate} may share my name, title, company, email, and phone with ${data.employer} through an expiring RefReady packet.`],
            ["employer_contact", `${data.employer} may contact me for a short reference call (10–15 minutes).`],
-           ["keep_on_bench", `Optional: keep my confirmed details on ${data.candidate}'s bench for future roles — ask me again before sharing.`]] as const).map(([k, label]) => (
+           ["keep_on_bench", `Optional: keep my confirmed details on ${data.candidate}'s bench for future roles — ask me again before sharing.`],
+           ["public_to_candidate", `Public feedback/reference — the person this is about may read this. (Off by default: ${data.candidate} cannot read your answers, statement, or would-work-again.)`]] as const).map(([k, label]) => (
           <label key={k} className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-0.5 h-5 w-5" checked={!!consents[k]}
             onChange={(e) => setConsents({ ...consents, [k]: e.target.checked })} /><span>{label}</span></label>))}
         <div><label className="label" htmlFor="signatureName">Type your name to sign</label>

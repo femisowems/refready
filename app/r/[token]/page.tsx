@@ -162,7 +162,7 @@ export default function RefereePage() {
   return (<Shell><section className="mx-auto mt-6 max-w-4xl">
     <p className="pill">No account · about 5 minutes</p>
     <h1 className="mt-3 break-words text-[1.75rem] font-bold leading-tight sm:text-3xl">{data.candidate} asked you to be a reference</h1>
-    <p className="mt-2 text-muted">For {data.role} at {data.employer}. You choose what contact details to share, with whom, and for how long. {data.candidate} sees your submission; {data.employer} only sees what you consent to share.</p>
+    <p className="mt-2 text-muted">For {data.role} at {data.employer}. You choose what contact details to share, with whom, and for how long. {data.candidate} does NOT see your answers unless you tick the public option below; {data.employer} only sees what you consent to share.</p>
     {msg && <p role="alert" className="card mt-4 !bg-red-50 text-red-700">{msg}</p>}
 
     {state === "choose" && (<div className="mt-6">
@@ -233,7 +233,7 @@ export default function RefereePage() {
         <textarea id="writtenStatement" rows={3} className="input" value={fields.writtenStatement ?? ""}
           onChange={(e) => setFields({ ...fields, writtenStatement: e.target.value })} onBlur={() => autosave()} />
         <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={shareStatement} onChange={(e) => setShareStatement(e.target.checked)} /> Share this statement in the packet</label></div>
-        {data.kind === "self_request" && (<div><label className="label" htmlFor="privateFeedback">Private feedback for {data.candidate} (only they see this)</label>
+        {data.kind === "self_request" && (<div><label className="label" htmlFor="privateFeedback">Private feedback for {data.candidate} — they asked for this and WILL read it; employers never see it unless you opt in below</label>
         <textarea id="privateFeedback" rows={3} className="input" value={fields.privateFeedback ?? ""}
           onChange={(e) => setFields({ ...fields, privateFeedback: e.target.value })} onBlur={() => autosave()} />
         <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={sharePrivate} onChange={(e) => setSharePrivate(e.target.checked)} /> Also allow this feedback in the employer packet</label></div>)}
@@ -243,7 +243,8 @@ export default function RefereePage() {
         {([["be_reference", `I agree to be a professional reference for ${data.candidate} for ${data.role} at ${data.employer}.`],
            ["share_contact", `${data.candidate} may share my name, title, company, email, and phone with ${data.employer} through an expiring RefReady packet.`],
            ["employer_contact", `${data.employer} may contact me for a short reference call (10–15 minutes).`],
-           ["keep_on_bench", `Optional: keep my confirmed details on ${data.candidate}'s bench for future roles — ask me again before sharing.`]] as const).map(([k, label]) => (
+           ["keep_on_bench", `Optional: keep my confirmed details on ${data.candidate}'s bench for future roles — ask me again before sharing.`],
+           ["public_to_candidate", `Public feedback/reference — the person this is about may read this. (Off by default: ${data.candidate} cannot read your answers, statement, or would-work-again.)`]] as const).map(([k, label]) => (
           <label key={k} className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-0.5 h-5 w-5" checked={!!consents[k]}
             onChange={(e) => setConsents({ ...consents, [k]: e.target.checked })} /><span>{label}</span></label>))}
         <div><label className="label" htmlFor="signatureName">Type your name to sign</label>

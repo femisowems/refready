@@ -100,8 +100,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   await db.referee.update({ where: { id: referee.id }, data: { status: "completed",
     name: b.confirmedName || referee.name, title: b.confirmedTitle || referee.title,
     company: b.confirmedCompany || referee.company, phone: b.confirmedPhone || referee.phone } });
+  const viewed = await db.shareLink.findFirst({ where: { packetId: referee.packetId, viewCount: { gt: 0 } } });
+  const priorUpdates = await db.activity.count({ where: { packetId: referee.packetId,
+    message: { contains: "updated their reference" } } });
   await db.activity.create({ data: { packetId: referee.packetId,
-    message: `${referee.name} updated their reference` } });
+    message: `${referee.name} updated their reference (version ${priorUpdates + 2}, ${new Date().toISOString()}${viewed ? ", after the employer packet was viewed" : ""})` } });
   const t = templates.referenceUpdated({ referee: referee.name, employer: referee.packet.employerName,
     link: appUrl(`/packets/${referee.packetId}`) });
   await sendEmail({ to: referee.packet.owner.email, subject: t.subject, text: t.text, html: t.html,

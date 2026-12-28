@@ -10,6 +10,7 @@ export const REFEREE_CONSENT_LABEL: Record<string, string> = {
   employer_contact: "Employer may contact me for a short call",
   keep_on_bench: "Keep my details for future roles (ask me again first)",
   share_private_feedback: "Share my private feedback in the packet",
+  public_to_candidate: "Public feedback/reference — the person this is about may read this",
 };
 /** Latest record per scope wins (resubmits create new rows). */
 export function latestConsents(rows: ConsentRow[] | undefined | null): ConsentRow[] {
