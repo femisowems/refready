@@ -8,10 +8,11 @@ import { readinessPercent, deadlineLabel, relativeTime, fmtDateTime, KIND_LABEL,
 import InfoTip from "@/components/InfoTip";
 import NudgeButton from "@/components/NudgeButton";
 import CopyButton from "@/components/CopyButton";
-import { addReferee, activateBackup, archiveReferee, createShare, revokeShare, reuseReferee, retryReferee } from "@/app/actions";
+import { addReferee, activateBackup, archiveReferee, createShare, revokeShare, reuseReferee, retryReferee, archiveShare } from "@/app/actions";
 import { isStale } from "@/lib/reminders";
 import { shouldAutoArchive } from "@/lib/archive";
 import { groupActivities } from "@/lib/activity";
+import { archivedShareIds } from "@/lib/share-archive";
 export const dynamic = "force-dynamic";
 
 function Stat({ label, value, detail }: { label: string; value: string; detail?: string }) {
@@ -233,7 +234,7 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
 
         <section className="card"><h2 className="font-bold">Share links <InfoTip label="About share links" text="Every link you created, with recipient, views and expiry. Links are shown once — regenerate to get a fresh one; regenerating revokes the old link." /></h2>
           {packet.shareLinks.length === 0 ? <p className="mt-2 text-sm text-muted">None yet. When you share, recipient, views, expiry and last-viewed show here.</p> :
-          <ul className="mt-3 space-y-4 text-sm">{packet.shareLinks.map((x) => (
+          <ul className="mt-3 space-y-4 text-sm">{packet.shareLinks.filter((x) => !archivedShareIds(packet.note).includes(x.id)).map((x) => (
             <li key={x.id} className="border-b border-tint pb-3 last:border-0 dark:border-[#12333F]">
               <p className="flex flex-wrap items-center gap-2"><span className="break-words font-semibold">{x.recipientName ?? "Employer"}</span><span className="pill">{shareStatus(x, now)}</span>
               <span className="text-muted">· created {fmtDateTime(x.createdAt)} · {x.viewCount} views · #{x.id.slice(-4)}</span>
@@ -261,8 +262,25 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
                 <input type="hidden" name="replaceShareId" value={x.id} />
                 {x.showBackup && <input type="hidden" name="showBackup" value="on" />}
                 <button className="btn-secondary !min-h-[44px] !px-4 !py-2" type="submit">Regenerate (revokes this link)</button>
-              </form></div>
-            </li>))}</ul>}</section>
+              </form>
+              <form action={archiveShare}><input type="hidden" name="shareId" value={x.id} />
+                <button className="btn-secondary !min-h-[44px] !px-4 !py-2" type="submit">
+                  {shareStatus(x, now) === "Active" ? "Revoke + archive" : "Archive"}</button></form>
+              </div>
+            </li>))}</ul>}
+          {packet.shareLinks.some((x) => archivedShareIds(packet.note).includes(x.id)) && (
+          <details className="mt-4"><summary className="cursor-pointer font-semibold">
+            Archived links ({packet.shareLinks.filter((x) => archivedShareIds(packet.note).includes(x.id)).length})</summary>
+            <ul className="mt-2 space-y-2 text-sm">
+            {packet.shareLinks.filter((x) => archivedShareIds(packet.note).includes(x.id)).map((x) => (
+              <li key={x.id} className="flex flex-wrap items-center gap-2">
+                <span>{x.recipientName ?? "Employer"}{x.recipientEmail ? ` · ${x.recipientEmail}` : ""} · {shareStatus(x, now)} · {x.viewCount} views · #{x.id.slice(-4)}</span>
+                <form action={archiveShare}><input type="hidden" name="shareId" value={x.id} />
+                  <input type="hidden" name="archived" value="0" />
+                  <button className="btn-secondary !py-1" type="submit">Restore</button></form>
+              </li>))}
+            </ul></details>)}
+        </section>
 
         <section className="card"><h2 className="font-bold">Activity <InfoTip label="About activity" text="Status-only timeline: invites, nudges, consents, views. Never reference content. Duplicates are grouped." /></h2>
           {packet.activities.length === 0 ? <p className="mt-2 text-sm text-muted">Nothing yet — invites, opens, consents and shares will land here.</p> :

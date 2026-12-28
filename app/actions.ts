@@ -9,6 +9,7 @@ import { sendEmail, templates } from "@/lib/email";
 import { rateLimit } from "@/lib/rate-limit";
 import { NUDGE_COOLDOWN_MS, NUDGE_MAX, nudgeCooldownUntil } from "@/lib/nudge";
 import { deadlineValid, inviteDays } from "@/lib/archive";
+import { withArchivedShare } from "@/lib/share-archive";
 
 async function requireUser() { const u = await currentUser(); if (!u) redirect("/login"); return u; }
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -242,4 +243,24 @@ export async function retryReferee(fd: FormData) {
     message: `Fresh invite cycle started for ${referee.name} (try again)` } });
   await inviteReferee(referee.packetId, referee.id);
   revalidatePath(`/packets/${referee.packetId}`);
+}
+
+// Archive a share link (history retained, never deleted). Archiving an
+// active link revokes it first; restore only un-hides it.
+export async function archiveShare(fd: FormData) {
+  const user = await requireUser();
+  const share = await db.shareLink.findFirst({ where: { id: s(fd, "shareId"),
+    packet: { ownerId: user.id } }, include: { packet: true } });
+  if (!share) return;
+  const archived = s(fd, "archived") !== "0";
+  if (archived && !share.revokedAt && share.expiresAt > new Date()) {
+    await db.shareLink.update({ where: { id: share.id }, data: { revokedAt: new Date() } });
+    await db.capabilityToken.updateMany({ where: { shareLinkId: share.id },
+      data: { revokedAt: new Date() } });
+  }
+  await db.packet.update({ where: { id: share.packetId },
+    data: { note: withArchivedShare(share.packet.note, share.id, archived) } });
+  await db.activity.create({ data: { packetId: share.packetId,
+    message: archived ? "Share link archived" : "Share link restored from archive" } });
+  revalidatePath(`/packets/${share.packetId}`); revalidatePath("/share");
 }
