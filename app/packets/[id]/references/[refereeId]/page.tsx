@@ -143,7 +143,7 @@ export default async function ReferencePage({ params }: { params: Promise<{ id: 
           <ul className="space-y-2 text-sm">{r.emailEvents.map((e) => (
             <li key={e.id} className="flex flex-wrap justify-between gap-x-3">
               <span className="min-w-0 break-words">{e.template} · <span className="font-semibold">{e.status}</span> via {e.provider}
-                {e.detail && <span className="block break-words text-xs text-muted">{e.detail}</span>}</span>
+                {e.detail && e.template !== "response_version" && <span className="block break-words text-xs text-muted">{e.detail}</span>}</span>
               <span className="text-xs text-muted">{fmtDateTime(e.createdAt)}</span></li>))}</ul>}
         </Section>
       </div>
