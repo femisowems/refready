@@ -35,7 +35,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
 }
 
 const bodySchema = z.object({
-  action: z.enum(["update", "revoke_link", "withdraw_consent"]),
+  action: z.enum(["update", "revoke_link", "withdraw_consent", "delete_submission"]),
   style: z.enum(["quick", "written"]).optional(),
   answers: z.record(z.unknown()).optional(),
   confirmedName: z.string().max(120).optional(), confirmedTitle: z.string().max(120).optional(),
@@ -73,6 +73,20 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
     await sendEmail({ to: referee.packet.owner.email, subject: `${referee.name} withdrew reference consent`,
       text: t.text, html: t.html, template: "consent_withdrawn", refereeId: referee.id });
     return NextResponse.json({ ok: true, withdrawn: true });
+  }
+  if (b.action === "delete_submission") {
+    await db.response.deleteMany({ where: { refereeId: referee.id } });
+    await db.consent.deleteMany({ where: { refereeId: referee.id } });
+    await db.referee.update({ where: { id: referee.id }, data: { status: "withdrawn" } });
+    await db.capabilityToken.updateMany({ where: { refereeId: referee.id, purpose: EDIT_TOKEN_PURPOSE, revokedAt: null },
+      data: { revokedAt: new Date() } });
+    await db.activity.create({ data: { packetId: referee.packetId,
+      message: `${referee.name} withdrew their submission` } });
+    const t = templates.referenceUpdated({ referee: referee.name, employer: referee.packet.employerName,
+      link: appUrl(`/packets/${referee.packetId}`) });
+    await sendEmail({ to: referee.packet.owner.email, subject: `${referee.name} withdrew their submission`,
+      text: t.text, html: t.html, template: "submission_withdrawn", refereeId: referee.id });
+    return NextResponse.json({ ok: true, deleted: true });
   }
   // update
   const consentError = editConsentError(b.consents);

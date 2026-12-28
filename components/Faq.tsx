@@ -18,6 +18,8 @@ const FAQS: [string, string][] = [
    "RefReady nudges politely, flags bounced emails immediately, and keeps a consented backup on the bench — so one quiet reference cannot sink an offer."],
   ["What if the employer wants a call?",
    "Your references can book a 15-minute call with the employer from their link, with timezone-explicit times. The packet includes a call guide so the conversation stays focused."],
+  ["What if a reference is lukewarm or negative?",
+   "They should be honest and job-related. The candidate cannot read it (unless the author opts public), the employer sees it in the packet, and there is no candidate retaliation path in RefReady. Authors can edit, withdraw, or delete from their receipt link, or contact us."],
 ];
 
 export default function Faq({ limit }: { limit?: number } = {}) {
