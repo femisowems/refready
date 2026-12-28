@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { findToken } from "@/lib/tokens";
-import { Shell, Avatar } from "@/components/ui";
+import { Shell, Avatar, completedCardClass } from "@/components/ui";
 import { CALL_GUIDE } from "@/lib/questions";
 import { consentIsActive, privateFeedbackVisible } from "@/lib/domain";
 import { parseAnswers, fmtDateTime } from "@/lib/packet-detail";
@@ -51,12 +51,12 @@ export default async function PacketView({ params, searchParams }: { params: Pro
       const activeConsents = r.consents.filter((c) => consentIsActive(c));
       const answers = (() => { try { return JSON.parse(resp?.answers ?? "{}"); } catch { return {}; } })();
       const strengths = Array.isArray(answers.strengths) ? answers.strengths : [];
-      return (<article key={r.id} className="card">
-        <div className="flex min-w-0 gap-3"><Avatar name={r.name} /><div className="min-w-0">
+      return (<article key={r.id} className={`card ${r.status === "completed" ? completedCardClass : ""}`}>
+        <div className="flex min-w-0 gap-3"><Avatar name={r.name} completed={r.status === "completed"} /><div className="min-w-0">
           <h2 className="text-xl font-bold">{resp?.confirmedName ?? r.name}</h2>
           <p className="text-sm text-muted">{[resp?.confirmedTitle ?? r.title, resp?.confirmedCompany ?? r.company].filter(Boolean).join(", ")}{r.relationship ? ` · ${r.relationship}` : ""}</p></div></div>
         <div className="mt-4 flex flex-wrap gap-2">
-          <span className="pill">{r.status === "completed" ? "Reference completed" : "In progress"}</span>
+          <span className={`pill ${r.status === "completed" ? "!bg-teal font-bold !text-white" : ""}`}>{r.status === "completed" ? "✓ Completed · ready" : "In progress"}</span>
           {resp?.submittedAt && resp.updatedAt && +resp.updatedAt > +resp.submittedAt + 60000 && <span className="pill">Updated {resp.updatedAt.toLocaleDateString()}</span>}
           <span className="pill">{verificationLevel(resp?.confirmedEmail ?? r.email, resp?.confirmedCompany ?? r.company)}</span>
           <span className="pill">{resp?.confirmedPhone || r.phone ? "Phone confirmed" : "No phone yet"}</span>

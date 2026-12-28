@@ -53,7 +53,7 @@ export default async function AskPage() {
         ? <p className="card mt-3 text-muted">Nobody outstanding — everyone you&apos;ve asked has completed, or you haven&apos;t asked yet.</p>
         : <ul className="mt-3 space-y-3">{waiting.map(({ r, p }) => (
           <li key={r.id} className="card flex flex-wrap items-center gap-3 !p-4">
-            <Avatar name={r.name} />
+            <Avatar name={r.name} completed={r.status === "completed"} />
             <div className="min-w-0 flex-1">
               <p className="font-bold">{r.name} <span className="text-sm font-medium capitalize text-muted">· {r.slot}</span></p>
               <p className="break-all text-sm text-muted">{r.email} · {p.employerName} — {p.roleTitle}</p>

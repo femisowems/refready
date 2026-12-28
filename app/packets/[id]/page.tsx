@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { Shell, AppNav, StatusPill, Avatar } from "@/components/ui";
+import { Shell, AppNav, StatusPill, Avatar, completedCardClass } from "@/components/ui";
 import { readyCount, readinessChecklist, deriveQuiet, isPersonalEmail } from "@/lib/domain";
 import { readinessPercent, deadlineLabel, relativeTime, fmtDateTime, KIND_LABEL, nextBestAction, shareStatus, parseStrengths } from "@/lib/packet-detail";
 import InfoTip from "@/components/InfoTip";
@@ -108,14 +108,17 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
           const upcoming = r.bookings.filter((b) => b.status === "booked");
           const bounced = r.emailEvents.some((e) => e.status === "bounced");
           return (
-          <article key={r.id} className="card">
-            <div className="flex flex-wrap items-start gap-3"><Avatar name={r.name} />
+          <article key={r.id} className={`card ${r.status === "completed" ? completedCardClass : ""}`}>
+            <div className="flex flex-wrap items-start gap-3"><Avatar name={r.name} completed={r.status === "completed"} />
               <div className="min-w-0 flex-1">
                 <p className="break-words font-bold"><Link className="inline-flex min-h-[44px] items-center text-teal-deep underline-offset-2 hover:underline dark:text-[#BFE6EF]" href={`/packets/${packet.id}/references/${r.id}`}>{r.name}</Link>
                   <span className="ml-2 text-sm font-medium capitalize text-muted">{r.slot}</span></p>
                 <p className="mt-1 flex flex-wrap gap-2"><StatusPill status={status} />
                   {bounced && <span className="pill">Email bounced</span>}
-                  {r.response?.submittedAt && <span className="pill">Submitted {relativeTime(r.response.submittedAt, now)}</span>}</p>
+                  </p>
+                {r.status === "completed" && <p className="mt-1 text-sm font-semibold text-teal-deep dark:text-mint">
+                  ✓ Ready for employer{r.response?.submittedAt ? ` · submitted ${relativeTime(r.response.submittedAt, now)}` : ""}
+                  {r.consents.some((c) => c.granted && !c.revokedAt) ? " · consents active" : ""}</p>}
                 <p className="mt-1 break-words text-sm text-muted">{[r.title, r.company].filter(Boolean).join(", ") || r.relationship || "Relationship not added yet"}</p>
                 <p className="break-all text-sm text-muted">{r.email} · {isPersonalEmail(r.email) ? "personal email (labelled honestly)" : "work email"} · {r.response?.confirmedPhone || r.phone ? "phone on file" : "no phone yet"}</p>
                 <div className="mt-2 grid gap-x-6 sm:grid-cols-2">
