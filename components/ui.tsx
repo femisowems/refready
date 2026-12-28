@@ -11,13 +11,22 @@ export function Logo() {
     </span><span>Ref<span className="text-teal">Ready</span></span></Link>);
 }
 export function StatusPill({ status }: { status: string }) {
-  const dot = status === "completed" ? "bg-mint" : status === "bounced" || status === "declined" ? "bg-red-500" : "bg-[#9DB8C0]";
+  if (status === "completed") return (
+    <span className="pill !bg-teal font-bold !text-white">
+      <span aria-hidden>✓</span> Completed</span>);
+  const dot = status === "bounced" || status === "declined" || status === "archived" ? "bg-red-500"
+    : status === "quiet" || status === "opened" ? "bg-amber-500" : "bg-[#9DB8C0]";
   return <span className="pill"><span className={`rr-pulse-dot h-2 w-2 rounded-full ${dot}`} aria-hidden />{STATUS_LABEL[status] ?? status}</span>;
 }
-export function Avatar({ name }: { name: string }) {
+export function Avatar({ name, completed }: { name: string; completed?: boolean }) {
   const initials = name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
-  return <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teal font-head text-sm font-bold text-white" aria-hidden>{initials}</span>;
+  return (<span className="relative shrink-0">
+    <span className="grid h-11 w-11 place-items-center rounded-full bg-teal font-head text-sm font-bold text-white" aria-hidden>{initials}</span>
+    {completed && <span aria-label="Completed" title="Completed"
+      className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-mint text-[11px] font-black text-teal-deep ring-2 ring-white dark:ring-[#102A33]">✓</span>}
+  </span>);
 }
+export const completedCardClass = "border-l-4 !border-l-teal !bg-[#E9FAF3] dark:!bg-[#0E2E28]";
 const FOOTER_COLS: [string, [string, string][]][] = [
   ["Product", [["How it works", "/#how-it-works"], ["For candidates", "/login"], ["For employers", "/#for-employers"], ["People Ops", "/people-ops/new"], ["FAQ", "/faq"]]],
   ["Company", [["About", "/#about"], ["Contact", "/contact"]]],
