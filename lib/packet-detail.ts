@@ -85,9 +85,12 @@ export function parseAnswers(style: string, raw: string | null | undefined): Ans
     if (v === undefined || v === null || v === "") continue;
     rows.push({ question: q.q, answer: Array.isArray(v) ? v.join(", ") : String(v) });
   }
+  const customQs = Array.isArray(obj._customQuestions) ? obj._customQuestions.map(String) : [];
   for (const [k, v] of Object.entries(obj)) {
-    if (known.has(k) || v === null || v === "") continue;
-    rows.push({ question: k, answer: Array.isArray(v) ? v.join(", ") : String(v) });
+    if (known.has(k) || v === null || v === "" || k === "_customQuestions" || k === "linkedinUrl") continue;
+    const m = k.match(/^custom_(\d)$/);
+    rows.push({ question: m ? (customQs[Number(m[1])] ?? k) : k,
+      answer: Array.isArray(v) ? v.join(", ") : String(v) });
   }
   return rows;
 }

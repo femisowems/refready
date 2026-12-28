@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { parseCustomQuestions } from "@/lib/identity";
 import { db } from "@/lib/db";
 import { findToken } from "@/lib/tokens";
 import { sendEmail, templates } from "@/lib/email";
@@ -11,7 +12,7 @@ async function load(raw: string) {
   const t = await findToken(raw, "referee_invite");
   if (!t || !t.refereeId) return null;
   const referee = await db.referee.findUnique({ where: { id: t.refereeId },
-    include: { packet: { include: { owner: true } }, response: true, bookings: true,
+    include: { packet: { include: { owner: true, employerRequest: true } }, response: true, bookings: true,
       consents: { orderBy: { grantedAt: "asc" },
         select: { scope: true, granted: true, grantedAt: true, revokedAt: true, expiresAt: true, employerName: true, roleTitle: true } } } });
   return referee ? { t, referee } : null;
@@ -31,6 +32,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
     deadline: referee.packet.deadline, kind: referee.packet.kind,
     referee: { name: referee.name, email: referee.email, title: referee.title, company: referee.company, status: referee.status },
     response: referee.response, bookings: referee.bookings, consents: referee.consents,
+    customQuestions: parseCustomQuestions(referee.packet.employerRequest?.note),
   });
 }
 

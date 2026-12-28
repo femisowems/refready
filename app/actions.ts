@@ -116,7 +116,10 @@ export async function createEmployerRequest(fd: FormData) {
       candidateName: s(fd, "candidateName"), candidateEmail: s(fd, "candidateEmail").toLowerCase(),
       roleTitle: s(fd, "roleTitle"), requiredCount: s(fd, "requiredCount") || 2, deadline: s(fd, "deadline"), note: s(fd, "note") });
   if (!rateLimit(`employer:${data.employerEmail}`, 10, 3600000)) redirect("/employer/new?error=rate");
-  const reqRow = await db.employerRequest.create({ data: { kind, ...data, deadline: data.deadline ? new Date(data.deadline) : null } });
+  const customQuestions = [s(fd, "customQ1"), s(fd, "customQ2"), s(fd, "customQ3")].map((q) => q.trim().slice(0, 200)).filter(Boolean);
+  const reqRow = await db.employerRequest.create({ data: { kind, ...data,
+    note: JSON.stringify({ note: data.note ?? "", customQuestions }),
+    deadline: data.deadline ? new Date(data.deadline) : null } });
   const candidateRaw = await createToken({ purpose: kind === "people_ops" ? "people_ops_consent" : "employer_candidate", employerRequestId: reqRow.id, days: 21, email: data.candidateEmail });
   const progressRaw = await createToken({ purpose: "employer_progress", employerRequestId: reqRow.id, days: 30, email: data.employerEmail });
   const candidateLink = appUrl(`/employer/request/${candidateRaw}`);
@@ -150,4 +153,37 @@ export async function revokeConsent(fd: FormData) {
     data: { packetId: consent.referee.packetId, message: `Consent revoked: ${consent.referee.name} (${consent.scope.replaceAll("_", " ")})` },
   });
   revalidatePath("/settings");
+}
+
+// Bench reuse: copy a completed reference into another packet and email the
+// author to re-confirm consent for the new employer/role. Never silently
+// re-shares the old response; stale (>90d) references get a refresh prompt.
+export async function reuseReferee(fd: FormData) {
+  const user = await requireUser();
+  const packetId = s(fd, "packetId"); const sourceId = s(fd, "sourceRefereeId");
+  const packet = await db.packet.findFirst({ where: { id: packetId, ownerId: user.id } });
+  const source = await db.referee.findFirst({
+    where: { id: sourceId, packet: { ownerId: user.id }, status: "completed" },
+    include: { response: true } });
+  if (!packet || !source) return;
+  const stale = source.response?.submittedAt
+    && Date.now() - source.response.submittedAt.getTime() > 90 * 86400000;
+  const referee = await db.referee.create({ data: { packetId, name: source.name,
+    email: source.response?.confirmedEmail ?? source.email,
+    phone: source.response?.confirmedPhone ?? source.phone,
+    title: source.response?.confirmedTitle ?? source.title,
+    company: source.response?.confirmedCompany ?? source.company,
+    relationship: source.relationship, slot: s(fd, "slot") === "backup" ? "backup" : "primary",
+    status: "invited", inviteSentAt: new Date() } });
+  const raw = await createToken({ purpose: "referee_invite", refereeId: referee.id,
+    packetId, days: 21, email: referee.email });
+  const t = templates.refereeInvite({ candidate: user.name ?? user.email, employer: packet.employerName,
+    role: packet.roleTitle, link: appUrl(`/r/${raw}`) });
+  await sendEmail({ to: referee.email,
+    subject: `Re-confirm your reference for ${user.name ?? "your candidate"}?`,
+    text: `${stale ? "Your last reference is over 90 days old, so a quick refresh helps. " : ""}Please re-confirm consent for ${packet.employerName} (${packet.roleTitle}) — nothing is shared until you do.\n\n${t.text}`,
+    html: t.html, template: "bench_reuse", refereeId: referee.id });
+  await db.activity.create({ data: { packetId,
+    message: `${source.name} reused from bench — consent re-confirmation emailed${stale ? " (stale, refresh requested)" : ""}` } });
+  revalidatePath(`/packets/${packetId}`);
 }
