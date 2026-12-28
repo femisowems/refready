@@ -5,9 +5,12 @@ import { CALL_GUIDE } from "@/lib/questions";
 import { consentIsActive, isPersonalEmail, privateFeedbackVisible } from "@/lib/domain";
 import { parseAnswers, fmtDateTime } from "@/lib/packet-detail";
 import { canEmployerReadResponse } from "@/lib/privacy";
+import { viewerAllowed } from "@/lib/edit-window";
 export const dynamic = "force-dynamic";
-export default async function PacketView({ params }: { params: Promise<{ token: string }> }) {
+export default async function PacketView({ params, searchParams }: { params: Promise<{ token: string }>;
+  searchParams: Promise<{ viewerName?: string; viewerEmail?: string; attest?: string }> }) {
   const { token } = await params;
+  const sp = await searchParams;
   const t = await findToken(token, "packet_share");
   if (!t || !t.shareLinkId) return (<Shell><section className="card mx-auto mt-10 max-w-lg text-center">
     <h1 className="text-2xl font-bold">This packet link isn&apos;t valid</h1><p className="mt-2 text-muted">Ask the candidate for a new link.</p></section></Shell>);
@@ -16,11 +19,27 @@ export default async function PacketView({ params }: { params: Promise<{ token: 
   if (!share || t.expired || share.revokedAt || share.expiresAt < new Date()) return (<Shell>
     <section className="card mx-auto mt-10 max-w-lg text-center"><h1 className="text-2xl font-bold">This packet link has expired or been revoked</h1>
     <p className="mt-2 text-muted">Contact the candidate for a new link.</p></section></Shell>);
+  if (!viewerAllowed(share.recipientEmail, sp.viewerEmail, sp.attest === "1")) return (<Shell>
+    <section className="card mx-auto mt-10 max-w-lg"><h1 className="text-2xl font-bold">Who is viewing this packet?</h1>
+    <p className="mt-2 text-sm text-muted">Reference packets are shared with a named recipient{share.recipientName ? ` (${share.recipientName})` : ""}.
+    Confirm who you are — your name is logged for the candidate. Forwarded links still work for the named recipient;
+    this gate is an attestation, not identity verification.</p>
+    <form method="get" className="mt-4 space-y-3">
+      <div><label className="label" htmlFor="viewerName">Your name</label>
+      <input id="viewerName" name="viewerName" required className="input" autoComplete="name" /></div>
+      <div><label className="label" htmlFor="viewerEmail">Your work email</label>
+      <input id="viewerEmail" name="viewerEmail" type="email" required className="input" autoComplete="email" /></div>
+      <label className="flex items-start gap-3 text-sm"><input type="checkbox" name="attest" value="1" required className="mt-0.5 h-5 w-5" />
+      <span>I am the intended recipient (or authorised by them) and will keep this packet confidential.</span></label>
+      <button className="btn w-full" type="submit">View packet</button>
+    </form></section></Shell>);
   await db.shareLink.update({ where: { id: share.id }, data: { viewCount: { increment: 1 }, lastViewedAt: new Date() } });
+  await db.activity.create({ data: { packetId: share.packetId,
+    message: `Employer packet viewed by ${sp.viewerName ?? "recipient"} (${sp.viewerEmail})` } });
   const packet = share.packet;
   const shown = packet.referees.filter((r) => r.slot === "primary" || (share.showBackup && r.slot === "backup"));
   return (<Shell><section className="mx-auto mt-6 max-w-3xl">
-    <p className="pill">Link expires {share.expiresAt.toLocaleDateString()} · shared by the candidate</p>
+    <p className="pill">Link expires {share.expiresAt.toLocaleDateString()} · viewed by {sp.viewerName} · confidential</p>
     <h1 className="mt-3 break-words text-[1.75rem] font-bold leading-tight sm:text-3xl">Reference packet — {packet.owner.name ?? packet.owner.email}</h1>
     <p className="mt-1 text-muted">{packet.roleTitle} · prepared for {packet.employerName}</p>
     <div className="card mt-6 !bg-tint dark:!bg-[#12333F]"><h2 className="font-bold">What this is — and is not</h2>
@@ -36,6 +55,7 @@ export default async function PacketView({ params }: { params: Promise<{ token: 
           <p className="text-sm text-muted">{[resp?.confirmedTitle ?? r.title, resp?.confirmedCompany ?? r.company].filter(Boolean).join(", ")}{r.relationship ? ` · ${r.relationship}` : ""}</p></div></div>
         <div className="mt-4 flex flex-wrap gap-2">
           <span className="pill">{r.status === "completed" ? "Reference completed" : "In progress"}</span>
+          {resp?.submittedAt && resp.updatedAt && +resp.updatedAt > +resp.submittedAt + 60000 && <span className="pill">Updated {resp.updatedAt.toLocaleDateString()}</span>}
           <span className="pill">{isPersonalEmail(resp?.confirmedEmail ?? r.email) ? "Personal email" : "Work email"}</span>
           <span className="pill">{resp?.confirmedPhone || r.phone ? "Phone confirmed" : "No phone yet"}</span>
           <span className="pill">{activeConsents.length ? "Consent on record" : "Consent pending"}</span>

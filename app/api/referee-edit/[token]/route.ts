@@ -6,6 +6,8 @@ import { sendEmail, templates } from "@/lib/email";
 import { rateLimit } from "@/lib/rate-limit";
 import { EDIT_TOKEN_PURPOSE, editConsentError } from "@/lib/receipt";
 import { issueEditLinkAndReceipt } from "@/lib/edit-link";
+import { editLockReason } from "@/lib/edit-window";
+import { createHash } from "node:crypto";
 
 // Secure receipt/edit link for a reference who already submitted.
 // No account: the hashed, expiring, revocable token is the credential.
@@ -19,13 +21,31 @@ async function load(raw: string) {
         select: { scope: true, granted: true, grantedAt: true, revokedAt: true, expiresAt: true, employerName: true, roleTitle: true } } } });
   return referee ? { t, referee } : null;
 }
-export async function GET(_req: Request, { params }: { params: Promise<{ token: string }> }) {
+async function deviceGate(req: Request, refereeId: string): Promise<boolean> {
+  const ua = req.headers.get("user-agent") ?? "unknown";
+  const hash = createHash("sha256").update(ua).digest("hex").slice(0, 16);
+  const bound = await db.consent.findFirst({ where: { refereeId, scope: "edit_device" },
+    orderBy: { grantedAt: "desc" } });
+  if (!bound) {
+    await db.consent.create({ data: { refereeId, scope: "edit_device", granted: true,
+      employerName: hash, expiresAt: new Date(Date.now() + 30 * 86400000) } });
+    return true;
+  }
+  return bound.employerName === hash;
+}
+export async function GET(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const found = await load(token);
   if (!found) return NextResponse.json({ error: "invalid" }, { status: 404 });
   if (found.t.expired) return NextResponse.json({ error: "expired" }, { status: 410 });
   const { referee } = found;
+  if (!(await deviceGate(req, referee.id)))
+    return NextResponse.json({ error: "device_mismatch" }, { status: 403 });
+  const viewedShare = await db.shareLink.findFirst({ where: { packetId: referee.packetId, viewCount: { gt: 0 } } });
+  const versions = await db.emailEvent.count({ where: { refereeId: referee.id, template: "response_version" } });
   return NextResponse.json({
+    editLocked: editLockReason(referee.response?.submittedAt, !!viewedShare),
+    version: versions + 1,
     candidate: referee.packet.owner.name ?? referee.packet.owner.email,
     employer: referee.packet.employerName, role: referee.packet.roleTitle, kind: referee.packet.kind,
     editExpiresAt: found.t.expiresAt,
@@ -35,7 +55,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
 }
 
 const bodySchema = z.object({
-  action: z.enum(["update", "revoke_link", "withdraw_consent", "delete_submission"]),
+  action: z.enum(["update", "revoke_link", "withdraw_consent", "delete_submission", "request_unlock"]),
   style: z.enum(["quick", "written"]).optional(),
   answers: z.record(z.unknown()).optional(),
   confirmedName: z.string().max(120).optional(), confirmedTitle: z.string().max(120).optional(),
@@ -57,6 +77,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   const parsed = bodySchema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return NextResponse.json({ error: "Check the form and try again." }, { status: 400 });
   const b = parsed.data; const { referee } = found;
+  if (!(await deviceGate(req, referee.id)))
+    return NextResponse.json({ error: "This edit link is bound to the device that first opened it. Email yourself a fresh link from your original invite." }, { status: 403 });
   const candidate = referee.packet.owner.name ?? referee.packet.owner.email;
 
   if (b.action === "revoke_link") {
@@ -88,11 +110,27 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
       text: t.text, html: t.html, template: "submission_withdrawn", refereeId: referee.id });
     return NextResponse.json({ ok: true, deleted: true });
   }
+  if (b.action === "request_unlock") {
+    await db.activity.create({ data: { packetId: referee.packetId,
+      message: `${referee.name} requested an edit unlock` } });
+    const t = templates.referenceUpdated({ referee: referee.name, employer: referee.packet.employerName,
+      link: appUrl(`/packets/${referee.packetId}`) });
+    await sendEmail({ to: referee.packet.owner.email, subject: `${referee.name} requested an edit unlock`,
+      text: t.text, html: t.html, template: "edit_unlock_request", refereeId: referee.id });
+    return NextResponse.json({ ok: true, requested: true });
+  }
   // update
   const consentError = editConsentError(b.consents);
   if (consentError) return NextResponse.json({ error: consentError }, { status: 400 });
   if (!referee.response?.submittedAt)
     return NextResponse.json({ error: "No submitted reference to edit yet." }, { status: 400 });
+  const viewedShare = await db.shareLink.findFirst({ where: { packetId: referee.packetId, viewCount: { gt: 0 } } });
+  const lock = editLockReason(referee.response.submittedAt, !!viewedShare);
+  if (lock) return NextResponse.json({ error: lock }, { status: 423 });
+  // Snapshot prior version (author-only record; candidate UI redacts detail).
+  await db.emailEvent.create({ data: { toEmail: referee.email, template: "response_version",
+    provider: "internal", status: "snapshot", refereeId: referee.id,
+    detail: JSON.stringify({ at: new Date().toISOString(), response: referee.response }) } });
   const answers = b.answers ?? {};
   const data = {
     style: b.style ?? referee.response.style, answers: JSON.stringify(answers),

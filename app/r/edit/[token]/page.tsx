@@ -9,7 +9,7 @@ import { parseAnswers } from "@/lib/packet-detail";
 import { latestConsents, consentState, fmtWhen, fmtDay, REFEREE_CONSENT_LABEL,
   type ConsentRow, type BookingRow } from "@/lib/completion";
 
-type Data = { candidate: string; employer: string; role: string; kind: string; editExpiresAt: string;
+type Data = { candidate: string; employer: string; role: string; kind: string; editExpiresAt: string; editLocked?: string | null; version?: number;
   referee: { name: string; email: string; title?: string; company?: string; status: string };
   response: Record<string, unknown> | null; bookings?: BookingRow[]; consents?: ConsentRow[] };
 
@@ -30,6 +30,7 @@ export default function RefereeEditPage() {
 
   useEffect(() => { fetch(`/api/referee-edit/${token}`).then(async (r) => {
     if (r.status === 410) return setState("expired");
+    if (r.status === 403) { setMsg("This edit link is bound to the device that first opened it. Open your original invite link to email yourself a fresh one."); return setState("invalid"); }
     if (!r.ok) return setState("invalid");
     const d = await r.json() as Data; setData(d);
     const resp = (d.response ?? {}) as Record<string, unknown>;
@@ -81,6 +82,11 @@ export default function RefereeEditPage() {
         ? <> · last updated {fmtWhen(String(resp.updatedAt), String(resp.timezone ?? ""))}</> : null}
       {" "}· edit link expires {fmtDay(data.editExpiresAt)}.</p>
     {msg && <p role="alert" className="card mt-4 !bg-red-50 text-red-700">{msg}</p>}
+    {data.editLocked && <section className="card mt-4"><h2 className="font-bold">🔒 Edits locked{data.version ? ` · version ${data.version}` : ""}</h2>
+      <p className="mt-1 text-sm text-muted">{data.editLocked}</p>
+      <button type="button" className="btn-secondary mt-3" onClick={async () => {
+        if (await post({ action: "request_unlock" })) setMsg("Unlock requested — the candidate was notified (no content shared).");
+      }}>Request unlock</button></section>}
 
     <section className="card mt-6"><h2 className="text-lg font-bold">What you said</h2>
       {rows.length ? <dl className="mt-3 space-y-3">{rows.map((r) => (
