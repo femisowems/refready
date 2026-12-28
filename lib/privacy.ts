@@ -41,3 +41,15 @@ export function redactResponseForCandidate<T extends ResponseLike>(
   }
   return out;
 }
+/** Employer packet may show the full response only with active
+ *  be_reference + share_contact consent (latest record per scope). */
+export function canEmployerReadResponse(consents: ConsentLike[] | undefined | null, now = new Date()): boolean {
+  if (!consents?.length) return false;
+  const latestActive = (scope: string) => {
+    const rows = consents.filter((c) => c.scope === scope)
+      .sort((a, b) => +new Date(a.grantedAt) - +new Date(b.grantedAt));
+    const l = rows[rows.length - 1];
+    return !!l?.granted && !l.revokedAt && !(l.expiresAt && new Date(l.expiresAt) <= now);
+  };
+  return latestActive("be_reference") && latestActive("share_contact");
+}
