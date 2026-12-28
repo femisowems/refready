@@ -25,9 +25,9 @@ function Row({ k, v }: { k: string; v: React.ReactNode }) {
     <span className="text-muted">{k}</span><span className="min-w-0 break-words text-right font-medium">{v}</span></div>);
 }
 
-export default async function PacketPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ share?: string; shareId?: string }> }) {
+export default async function PacketPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ share?: string; shareId?: string; shareWarn?: string; recipientName?: string; days?: string; showBackup?: string }> }) {
   const user = await currentUser(); if (!user) redirect("/login");
-  const { id } = await params; const { share, shareId } = await searchParams;
+  const { id } = await params; const sp = await searchParams; const { share, shareId } = sp;
   const packet = await db.packet.findFirst({ where: { id, ownerId: user.id },
     include: { referees: { include: { response: true, bookings: true, consents: true, emailEvents: true }, orderBy: { createdAt: "asc" } },
       shareLinks: { orderBy: { createdAt: "desc" } }, activities: { orderBy: { createdAt: "desc" }, take: 30 },
@@ -78,6 +78,22 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
       <Stat label="Deadline" value={packet.deadline ? packet.deadline.toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "—"} detail={deadlineLabel(packet.deadline, now)} />
     </section>
 
+    {sp.shareWarn && <section className="card mt-6" role="alert">
+      <h2 className="font-bold">An active link already exists for {sp.shareWarn}</h2>
+      <p className="mt-1 text-sm text-muted">Replace it (old link stops working) or create another active link for the same recipient?</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {["replace", "another"].map((mode) => (
+        <form key={mode} action={createShare}>
+          <input type="hidden" name="packetId" value={packet.id} />
+          <input type="hidden" name="recipientName" value={sp.recipientName ?? ""} />
+          <input type="hidden" name="recipientEmail" value={sp.shareWarn} />
+          <input type="hidden" name="days" value={sp.days ?? "14"} />
+          <input type="hidden" name="mode" value={mode} />
+          {sp.showBackup === "on" && <input type="hidden" name="showBackup" value="on" />}
+          <button className={mode === "replace" ? "btn" : "btn-secondary"} type="submit">
+            {mode === "replace" ? "Replace existing" : "Create another"}</button>
+        </form>))}
+      </div></section>}
     {share && (() => { const x = packet.shareLinks.find((l) => l.id === shareId) ?? packet.shareLinks[0];
       return (<section className="card mt-6" role="status">
         <h2 className="font-bold">Share link created — copy now, shown once</h2>
@@ -145,7 +161,7 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
           </article>); })}
         {packet.referees.length === 0 && <p className="card text-muted">No references yet. Add two primaries and a backup below.</p>}
 
-        {bench.length > 0 && <section className="card space-y-3"><h2 className="text-xl font-bold">Reuse from your bench</h2>
+        {bench.length > 0 && <section className="card space-y-3"><h2 className="text-xl font-bold">Reuse from your bench <InfoTip label="About bench reuse" text="Completed references from other packets. We email them to re-confirm consent for this employer — nothing is re-shared until they do." /></h2>
           <p className="text-sm text-muted">We email them to re-confirm consent for {packet.employerName} — nothing is re-shared until they do.</p>
           {bench.map((b) => <form key={b.id} action={reuseReferee} className="flex flex-wrap items-center gap-2 text-sm">
             <input type="hidden" name="packetId" value={packet.id} />
@@ -175,7 +191,7 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
       </div>
 
       <aside className="min-w-0 space-y-5">
-        <section className="card"><h2 className="font-bold">Packet details</h2>
+        <section className="card"><h2 className="font-bold">Packet details <InfoTip label="About packet details" text="Employer, role, deadline and counts for this packet. Deadlines are capped at 90 days; invites expire in 14 days or at the deadline." /></h2>
           <div className="mt-2">
             <Row k="Employer" v={packet.employerName} /><Row k="Role" v={packet.roleTitle} />
             <Row k="Type" v={KIND_LABEL[packet.kind] ?? packet.kind} /><Row k="Status" v={packet.status} />
@@ -186,7 +202,7 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
           {packet.note && <p className="mt-3 break-words rounded-xl bg-tint p-3 text-sm dark:bg-[#12333F]"><span className="font-semibold">Your note: </span>{packet.note}</p>}
         </section>
 
-        {er && (<section className="card"><h2 className="font-bold">Employer request</h2>
+        {er && (<section className="card"><h2 className="font-bold">Employer request <InfoTip label="About the employer request" text="Who asked for these references and what they need. You consented first; they see status, not private content." /></h2>
           <div className="mt-2">
             <Row k="From" v={`${er.employerName} · ${er.employerEmail}`} /><Row k="Candidate" v={`${er.candidateName} · ${er.candidateEmail}`} />
             <Row k="Status" v={er.status.replaceAll("_", " ")} /><Row k="Required" v={String(er.requiredCount)} />
@@ -197,14 +213,14 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
           {er.note && <p className="mt-3 break-words text-sm text-muted">{er.note}</p>}
         </section>)}
 
-        <section className="card"><h2 className="font-bold">Readiness checklist</h2>
+        <section className="card"><h2 className="font-bold">Readiness checklist <InfoTip label="About readiness" text="What is done and what is missing before this packet is ready to share with the employer." /></h2>
           <ul className="mt-3 space-y-2 text-sm">{checklist.map((c) => (
             <li key={c.label} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
               <span>{c.done ? "✓" : "○"} {c.label}</span>
               {c.done ? <span className="pill">Done</span> : <span className="text-muted">{c.detail}</span>}</li>))}</ul></section>
 
         <form action={createShare} className="card space-y-3">
-          <h2 className="font-bold">Share with employer</h2>
+          <h2 className="font-bold">Share with employer <InfoTip label="About sharing" text="Creates an expiring link for the named recipient. They attest who they are, views are logged, and you can revoke anytime." /></h2>
           <input type="hidden" name="packetId" value={packet.id} />
           <div><label className="label" htmlFor="recipientName">Recipient name</label><input id="recipientName" name="recipientName" className="input" placeholder="Samira Patel" /></div>
           <div><label className="label" htmlFor="recipientEmail">Recipient email</label><input id="recipientEmail" name="recipientEmail" type="email" className="input" /></div>
@@ -215,11 +231,15 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
           {ready === 0 && <p className="text-sm text-muted">Available once at least one primary completes. Links are shown once — only a hash is stored.</p>}
         </form>
 
-        <section className="card"><h2 className="font-bold">Share links</h2>
+        <section className="card"><h2 className="font-bold">Share links <InfoTip label="About share links" text="Every link you created, with recipient, views and expiry. Links are shown once — regenerate to get a fresh one; regenerating revokes the old link." /></h2>
           {packet.shareLinks.length === 0 ? <p className="mt-2 text-sm text-muted">None yet. When you share, recipient, views, expiry and last-viewed show here.</p> :
           <ul className="mt-3 space-y-4 text-sm">{packet.shareLinks.map((x) => (
             <li key={x.id} className="border-b border-tint pb-3 last:border-0 dark:border-[#12333F]">
-              <p className="flex flex-wrap items-center gap-2"><span className="break-words font-semibold">{x.recipientName ?? "Employer"}</span><span className="pill">{shareStatus(x, now)}</span></p>
+              <p className="flex flex-wrap items-center gap-2"><span className="break-words font-semibold">{x.recipientName ?? "Employer"}</span><span className="pill">{shareStatus(x, now)}</span>
+              <span className="text-muted">· created {fmtDateTime(x.createdAt)} · {x.viewCount} views · #{x.id.slice(-4)}</span>
+              {shareStatus(x, now) === "Active" && x.recipientEmail &&
+                packet.shareLinks.filter((y) => y.recipientEmail === x.recipientEmail && shareStatus(y, now) === "Active").length > 1 &&
+                <span className="pill">Duplicate active link</span>}</p>
               <div className="mt-1">
                 {x.recipientEmail && <Row k="Recipient email" v={x.recipientEmail} />}
                 <Row k="Views" v={String(x.viewCount)} />
@@ -238,12 +258,13 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
                 <input type="hidden" name="recipientName" value={x.recipientName ?? ""} />
                 <input type="hidden" name="recipientEmail" value={x.recipientEmail ?? ""} />
                 <input type="hidden" name="days" value="14" />
+                <input type="hidden" name="replaceShareId" value={x.id} />
                 {x.showBackup && <input type="hidden" name="showBackup" value="on" />}
-                <button className="btn-secondary !min-h-[44px] !px-4 !py-2" type="submit">Regenerate fresh link</button>
+                <button className="btn-secondary !min-h-[44px] !px-4 !py-2" type="submit">Regenerate (revokes this link)</button>
               </form></div>
             </li>))}</ul>}</section>
 
-        <section className="card"><h2 className="font-bold">Activity</h2>
+        <section className="card"><h2 className="font-bold">Activity <InfoTip label="About activity" text="Status-only timeline: invites, nudges, consents, views. Never reference content. Duplicates are grouped." /></h2>
           {packet.activities.length === 0 ? <p className="mt-2 text-sm text-muted">Nothing yet — invites, opens, consents and shares will land here.</p> :
           <ol className="mt-3 space-y-3 text-sm">{groupActivities(packet.activities).slice(0, 5).map((a) => (
             <li key={a.id} className="flex gap-3"><span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal" aria-hidden />

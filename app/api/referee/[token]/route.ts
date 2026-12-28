@@ -89,7 +89,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
       startsAt: new Date(b.startsAt), timezone: b.timezone ?? "America/Toronto" } });
     const t = templates.bookingConfirmed({ kind: b.bookingKind, when: booking.startsAt.toLocaleString(), timezone: booking.timezone });
     await sendEmail({ to: referee.email, subject: t.subject, text: t.text, html: t.html, template: "booking_confirmed", refereeId: referee.id });
-    await db.activity.create({ data: { packetId: referee.packetId, message: `${referee.name} booked a ${b.bookingKind === "fill_together" ? "fill-together" : "employer"} call` } });
+    await db.activity.create({ data: { packetId: referee.packetId, message: `${referee.name} booked ${b.bookingKind === "fill_together" ? "a fill-together" : "an employer"} call` } });
     return NextResponse.json({ ok: true, booking });
   }
   if (b.action === "submit" && (!b.consents?.be_reference || !b.consents?.share_contact)) {

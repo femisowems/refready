@@ -59,7 +59,7 @@ function EmptyDashboard({ firstName, email }: { firstName: string | null; email:
       <section className="card" aria-labelledby="example-heading" data-tour="example">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h2 id="example-heading" className="text-xl font-bold">See what employers get</h2>
+            <h2 id="example-heading" className="text-xl font-bold">See what employers get <InfoTip label="About the employer view" text="A sample of the packet employers receive: confirmed contact, consent, availability and full responses as consented." /></h2>
             <p className="mt-1 text-sm text-muted">An example packet — sample data, not yours.</p>
           </div>
           <span className="pill">Example</span>
@@ -88,7 +88,7 @@ function EmptyDashboard({ firstName, email }: { firstName: string | null; email:
     </div>
 
     <section className="mt-8" aria-labelledby="other-ways-heading" data-tour="other">
-      <h2 id="other-ways-heading" className="text-lg font-bold">Other ways in</h2>
+      <h2 id="other-ways-heading" className="text-lg font-bold">Other ways in <InfoTip label="About other ways in" text="Four doors, one packet: prepare ahead, employer asks you, People Ops sends for you, or ask a previous employer." /></h2>
       <div className="mt-3 grid gap-4 sm:grid-cols-2">
         <article className="card flex items-start gap-4 !p-4">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-tint text-teal" aria-hidden>
@@ -114,7 +114,7 @@ function EmptyDashboard({ firstName, email }: { firstName: string | null; email:
     </section>
 
     <section id="activity" className="card mt-6 scroll-mt-24 !p-4" aria-labelledby="activity-heading">
-      <h2 id="activity-heading" className="font-bold">Recent activity</h2>
+      <h2 id="activity-heading" className="font-bold">Recent activity <InfoTip label="About recent activity" text="Latest status updates across your packets. Messages never include reference content." /></h2>
       <p className="mt-1 text-sm text-muted">Nothing yet — invites, responses, and packet views will show up here once your first packet is under way.</p>
     </section>
   </>);
@@ -131,7 +131,7 @@ export default async function Dashboard() {
     </Shell>);
   }
   return (<Shell nav={<AppNav />}>
-    <h1 id="packets" className="scroll-mt-24 text-3xl font-bold">Your packets</h1>
+    <h1 id="packets" className="scroll-mt-24 text-3xl font-bold">Your packets <InfoTip label="About your packets" text="One packet per employer/role. Open a packet to add references, track readiness and share." /></h1>
     <p className="mt-1 text-muted">Signed in as {user.email}. Free while in beta.</p>
     <DashboardTour />
     <ul className="mt-8 grid gap-5 md:grid-cols-2" data-tour="readiness">{packets.map((p) => {
@@ -148,7 +148,7 @@ export default async function Dashboard() {
               <StatusPill status={deriveQuiet(r.status, r.openedAt ?? r.inviteSentAt)} /></li>))}</ul>
           <Link href={`/packets/${p.id}`} className="btn mt-5 w-full sm:w-auto">Open packet</Link>
         </li>); })}</ul>
-    <section id="activity" className="card mt-10 scroll-mt-24 !p-4" aria-labelledby="activity-heading"><h2 id="activity-heading" className="font-bold">Recent activity</h2><p className="mt-1 text-sm text-muted">Invites, responses and packet views — open the bell in the menu for the latest updates.</p></section>
+    <section id="activity" className="card mt-10 scroll-mt-24 !p-4" aria-labelledby="activity-heading"><h2 id="activity-heading" className="font-bold">Recent activity <InfoTip label="About recent activity" text="Latest status updates across your packets. Messages never include reference content." /></h2><p className="mt-1 text-sm text-muted">Invites, responses and packet views — open the bell in the menu for the latest updates.</p></section>
     <section className="mt-10 grid items-stretch gap-5 md:grid-cols-3" data-tour="other">
       <article className="card flex h-full flex-col border border-transparent transition hover:border-mint hover:shadow-[0_8px_28px_rgba(8,63,79,0.14)]"><h2 className="font-bold">Ask a previous employer</h2><p className="mb-5 mt-1 text-sm text-muted">Shareable reference plus private feedback only you see.</p><Link className="btn group mt-auto w-full self-start sm:w-auto !px-6 shadow-[0_4px_14px_rgba(14,116,144,0.35)] transition hover:shadow-[0_6px_18px_rgba(14,116,144,0.45)] focus-visible:ring-offset-2" href="/self-request/new" aria-label="Start: Ask a previous employer">Start <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span></Link></article>
       <article className="card flex h-full flex-col border border-transparent transition hover:border-mint hover:shadow-[0_8px_28px_rgba(8,63,79,0.14)]"><h2 className="font-bold">Employer asked you?</h2><p className="mb-5 mt-1 text-sm text-muted">Open the link they sent — or start a packet now so your bench is ready to share in one tap.</p><Link className="btn group mt-auto w-full self-start sm:w-auto !px-6 shadow-[0_4px_14px_rgba(14,116,144,0.35)] transition hover:shadow-[0_6px_18px_rgba(14,116,144,0.45)] focus-visible:ring-offset-2" href="/packets/new" data-tour="create" aria-label="Start: Employer asked you for references">Start <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span></Link></article>
