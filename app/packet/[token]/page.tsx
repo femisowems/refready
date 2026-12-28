@@ -2,10 +2,12 @@ import { db } from "@/lib/db";
 import { findToken } from "@/lib/tokens";
 import { Shell, Avatar } from "@/components/ui";
 import { CALL_GUIDE } from "@/lib/questions";
-import { consentIsActive, isPersonalEmail, privateFeedbackVisible } from "@/lib/domain";
+import { consentIsActive, privateFeedbackVisible } from "@/lib/domain";
 import { parseAnswers, fmtDateTime } from "@/lib/packet-detail";
 import { canEmployerReadResponse } from "@/lib/privacy";
 import { viewerAllowed } from "@/lib/edit-window";
+import { verificationLevel } from "@/lib/identity";
+import PrintButton from "@/components/PrintButton";
 export const dynamic = "force-dynamic";
 export default async function PacketView({ params, searchParams }: { params: Promise<{ token: string }>;
   searchParams: Promise<{ viewerName?: string; viewerEmail?: string; attest?: string }> }) {
@@ -56,7 +58,7 @@ export default async function PacketView({ params, searchParams }: { params: Pro
         <div className="mt-4 flex flex-wrap gap-2">
           <span className="pill">{r.status === "completed" ? "Reference completed" : "In progress"}</span>
           {resp?.submittedAt && resp.updatedAt && +resp.updatedAt > +resp.submittedAt + 60000 && <span className="pill">Updated {resp.updatedAt.toLocaleDateString()}</span>}
-          <span className="pill">{isPersonalEmail(resp?.confirmedEmail ?? r.email) ? "Personal email" : "Work email"}</span>
+          <span className="pill">{verificationLevel(resp?.confirmedEmail ?? r.email, resp?.confirmedCompany ?? r.company)}</span>
           <span className="pill">{resp?.confirmedPhone || r.phone ? "Phone confirmed" : "No phone yet"}</span>
           <span className="pill">{activeConsents.length ? "Consent on record" : "Consent pending"}</span>
         </div>
@@ -64,6 +66,7 @@ export default async function PacketView({ params, searchParams }: { params: Pro
           <div className="min-w-0"><dt className="font-semibold">Email</dt><dd className="break-all">{resp?.confirmedEmail ?? r.email}</dd></div>
           <div><dt className="font-semibold">Phone</dt><dd>{resp?.confirmedPhone ?? r.phone ?? "Not provided"}</dd></div>
           <div><dt className="font-semibold">Preferred contact</dt><dd>{resp?.preferredContact ?? "—"}</dd></div>
+          {typeof answers.linkedinUrl === "string" && answers.linkedinUrl && <div className="min-w-0"><dt className="font-semibold">Profile</dt><dd className="break-all"><a className="text-teal underline" href={answers.linkedinUrl} target="_blank" rel="noreferrer">{answers.linkedinUrl}</a></dd></div>}
           <div><dt className="font-semibold">Availability</dt><dd>{resp?.availability ?? "—"}{resp?.timezone ? ` (${resp.timezone})` : ""}</dd></div>
         </dl>
         {activeConsents.length > 0 && <p className="mt-3 text-sm text-muted">Consented to be contacted by {packet.employerName} about {packet.roleTitle}. Consent recorded {activeConsents[0].grantedAt.toLocaleDateString()}.</p>}
@@ -84,6 +87,9 @@ export default async function PacketView({ params, searchParams }: { params: Pro
           </section>) : (
           <p className="mt-4 text-sm text-muted">Full response withheld — consent to share it with {packet.employerName} is not active.</p>))}
       </article>); })}</div>
+    <div className="card mt-6 flex flex-wrap gap-2 print:hidden"><PrintButton />
+      <a className="btn-secondary" href={`/api/packet/${token}/export?format=json`}>Export JSON (ATS)</a>
+      <a className="btn-secondary" href={`/api/packet/${token}/export?format=csv`}>Export CSV</a></div>
     <details className="card mt-6"><summary className="cursor-pointer font-bold">Suggested call guide</summary>
       <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted">{CALL_GUIDE.map((q) => <li key={q}>{q}</li>)}</ol>
       <p className="mt-2 text-sm text-muted">Keep questions job-related and avoid protected-ground topics.</p></details>

@@ -45,3 +45,10 @@ html.dark .dot-grid { background-image: url("data:image/svg+xml,%3Csvg xmlns='ht
 html.high-contrast .rr-menu-panel { border: 2px solid #000 !important; background: #fff !important; color: #000 !important; }
 html.high-contrast .rr-menu-panel a, html.high-contrast .rr-menu-panel p, html.high-contrast .rr-menu-panel h2 { color: #000 !important; }
 html.high-contrast a:focus-visible, html.high-contrast button:focus-visible { outline: 3px solid #000; outline-offset: 2px; }
+
+@media print {
+  header, footer, .print\:hidden { display: none !important; }
+  body { background: #fff !important; color: #000 !important; }
+  .card { box-shadow: none !important; border: 1px solid #ccc !important; break-inside: avoid; }
+  a { color: #000 !important; text-decoration: none !important; }
+}
