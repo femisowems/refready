@@ -45,7 +45,7 @@ const rawTemplates = {
     text: `Your ${p.kind === "fill_together" ? "fill-it-together call" : "employer reference call"} is booked for ${p.when} (${p.timezone}), about 15 minutes. You can reschedule or cancel from your reference link.` }),
   referenceReceipt: (p: { candidate: string; employer: string; role: string; link: string; summary: string[]; updated?: boolean }) => ({
     subject: p.updated ? `Updated receipt: your reference for ${p.candidate}` : `Receipt: your reference for ${p.candidate} is complete`,
-    text: `Hi,\n\nThank you — your reference for ${p.candidate} (${p.role} at ${p.employer}) is ${p.updated ? "updated" : "complete"}. ${p.candidate} has been notified. ${p.employer} only sees what you consented to share, through an expiring link.\n\nYour receipt:\n${p.summary.map((s) => `- ${s}`).join("\n")}\n\nView exactly what you said, or make changes, with your secure link (no account or password; expires in 30 days; keep it private — anyone with it can edit your submission):\n${p.link}\n\nChanged your mind? The same page lets you withdraw consent or turn the edit link off.` }),
+    text: `Hi,\n\nThank you — your reference for ${p.candidate} (${p.role} at ${p.employer}) is ${p.updated ? "updated" : "complete"}. ${p.candidate} has been notified. ${p.employer} only sees what you consented to share, through an expiring link.\n\nYour receipt:\n${p.summary.map((s) => `- ${s}`).join("\n")}\n\nView exactly what you said with your secure link (expires in 30 days; keep it private — anyone with it can view your receipt). To edit, withdraw consent, delete, or turn the link off, sign in with this email address first:\n${p.link}\n\nChanged your mind? The same page lets you withdraw consent or turn the edit link off.` }),
   referenceUpdated: (p: { referee: string; employer: string; link: string }) => ({
     subject: `${p.referee} updated their reference`,
     text: `${p.referee} made changes to their reference in your ${p.employer} packet. Review the updated packet:\n${p.link}` }),
@@ -122,7 +122,7 @@ export const templates = {
       ...p.summary,
     ],
     cta: { label: "View what you said / make changes", href: p.link },
-    note: "Secure link, no account or password. Expires in 30 days — keep it private, anyone with it can edit your submission. The same page lets you withdraw consent or turn the link off.",
+    note: "Secure link, expires in 30 days — keep it private, anyone with it can view your receipt. Sign in with this email to edit, withdraw consent, delete, or turn the link off.",
   })),
   referenceUpdated: withHtml(rawTemplates.referenceUpdated, (p) => ({
     preheader: `${p.referee} updated their reference.`,
