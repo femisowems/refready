@@ -4,10 +4,19 @@ import { useParams } from "next/navigation";
 import { Shell } from "@/components/ui";
 import { QUICK_QUESTIONS, WRITTEN_QUESTIONS } from "@/lib/questions";
 import RefereeChoices from "@/components/RefereeChoices";
+import Link from "next/link";
+import { latestConsents, consentState, countAnswers, upcomingBookings, fmtWhen, fmtDay,
+  REFEREE_CONSENT_LABEL, type ConsentRow, type BookingRow } from "@/lib/completion";
 
-type Data = { candidate: string; employer: string; role: string; kind: string;
+type ResponseRow = { style?: string; answers?: string; confirmedName?: string | null; confirmedTitle?: string | null;
+  confirmedCompany?: string | null; confirmedEmail?: string | null; confirmedPhone?: string | null;
+  preferredContact?: string | null; timezone?: string | null; availability?: string | null;
+  writtenStatement?: string | null; shareStatement?: boolean; privateFeedback?: string | null;
+  sharePrivateFeedback?: boolean; wouldWorkAgain?: string | null; signatureName?: string | null;
+  submittedAt?: string | null } | null;
+type Data = { candidate: string; employer: string; role: string; kind: string; deadline?: string | null;
   referee: { name: string; email: string; title?: string; company?: string; status: string };
-  response?: Record<string, unknown> | null };
+  response?: ResponseRow; bookings?: BookingRow[]; consents?: ConsentRow[] };
 export default function RefereePage() {
   const { token } = useParams<{ token: string }>();
   const [data, setData] = useState<Data | null>(null);
@@ -23,15 +32,19 @@ export default function RefereePage() {
   const [msg, setMsg] = useState("");
   const tz = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, []);
 
-  useEffect(() => { fetch(`/api/referee/${token}`).then(async (r) => {
-    if (r.status === 410) return setState("expired");
-    if (!r.ok) return setState("invalid");
-    const d = await r.json(); setData(d);
+  async function refresh(): Promise<Data | null> {
+    const r = await fetch(`/api/referee/${token}`).catch(() => null);
+    if (!r) return null;
+    if (r.status === 410) { setState("expired"); return null; }
+    if (!r.ok) { setState("invalid"); return null; }
+    const d = await r.json() as Data; setData(d); return d;
+  }
+  useEffect(() => { refresh().then((d) => { if (!d) return;
     setFields({ confirmedName: d.referee.name ?? "", confirmedEmail: d.referee.email ?? "",
       confirmedTitle: d.referee.title ?? "", confirmedCompany: d.referee.company ?? "" });
     if (d.response?.answers) { try { setAnswers(JSON.parse(String(d.response.answers))); } catch {} }
     setState(d.referee.status === "declined" ? "declined" : d.referee.status === "completed" ? "done" : "choose");
-  }); }, [token]);
+  }); }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function post(body: Record<string, unknown>) {
     const r = await fetch(`/api/referee/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -48,7 +61,88 @@ export default function RefereePage() {
   if (state === "expired") return <Shell><section className="card mx-auto mt-10 max-w-lg text-center"><h1 className="text-2xl font-bold">This link has expired</h1><p className="mt-2 text-muted">Ask the candidate for a fresh link — it takes them one tap.</p></section></Shell>;
   if (!data) return null;
   if (state === "declined") return <Shell><section className="card mx-auto mt-10 max-w-lg text-center"><h1 className="text-2xl font-bold">Thanks for letting them know</h1><p className="mt-2 text-muted">{data.candidate} has been notified and can activate a backup. No hard feelings.</p></section></Shell>;
-  if (state === "done") return <Shell><section className="card mx-auto mt-10 max-w-lg text-center"><h1 className="text-2xl font-bold">You&apos;re all set — thank you</h1><p className="mt-2 text-muted">Your reference for {data.candidate} is complete. {data.employer} only sees what you consented to share, through an expiring link. You can withdraw consent by contacting {data.candidate}.</p></section></Shell>;
+  if (state === "done") {
+    const resp = data.response ?? null;
+    const completed = data.referee.status === "completed" || !!resp?.submittedAt;
+    const consents = latestConsents(data.consents);
+    const calls = upcomingBookings(data.bookings);
+    const nAnswers = countAnswers(resp?.answers);
+    const Row = ({ k, v }: { k: string; v: React.ReactNode }) => (
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-1.5">
+        <dt className="text-sm text-muted">{k}</dt><dd className="min-w-0 break-words text-right text-sm font-medium">{v}</dd></div>);
+    const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
+      <section className="card min-w-0"><h2 className="text-base font-bold">{title}</h2><div className="mt-2">{children}</div></section>);
+    return (<Shell><div className="mx-auto mt-6 max-w-3xl">
+      <section className="card text-center">
+        <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-tint text-teal dark:bg-[#12333F]" aria-hidden>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 12.5l5 5L20 6.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
+        <h1 className="mt-3 text-2xl font-bold">{completed ? "You're all set — thank you" : "Call booked — thank you"}</h1>
+        <p className="mx-auto mt-2 max-w-xl text-muted">
+          {completed
+            ? <>Your reference for <strong className="text-ink dark:text-white">{data.candidate}</strong> ({data.role} at {data.employer}) is complete{resp?.submittedAt ? <> — submitted {fmtWhen(resp.submittedAt, resp.timezone)}</> : ""}.</>
+            : <>Your call about <strong className="text-ink dark:text-white">{data.candidate}</strong> ({data.role} at {data.employer}) is booked. Nothing else is needed from you right now.</>}
+        </p>
+        <p className="mt-3"><span className="pill">{completed ? "Reference complete" : "Call booked"}</span></p>
+      </section>
+
+      <div className="mt-5 grid gap-5 sm:grid-cols-2">
+        <Section title="What you submitted">
+          {completed && resp ? <dl>
+            <Row k="Form style" v={resp.style === "written" ? "Short & written" : "Quick taps"} />
+            <Row k="Answers" v={nAnswers ? `${nAnswers} answered` : "—"} />
+            <Row k="Would work together again" v={resp.wouldWorkAgain || "Not stated"} />
+            <Row k="Written statement" v={resp.writtenStatement ? (resp.shareStatement ? "Shared in packet" : "Kept out of packet") : "None added"} />
+            {resp.privateFeedback ? <Row k="Private feedback" v={resp.sharePrivateFeedback ? "You allowed it in the packet" : "🔒 Only the candidate sees it"} /> : null}
+            <Row k="Signed" v={resp.signatureName || "—"} />
+          </dl> : <p className="text-sm text-muted">No form submitted yet — you chose a call instead. You can still use this link later if you&apos;d rather write it.</p>}
+        </Section>
+
+        <Section title="How they'll reach you">
+          <dl>
+            <Row k="Listed as" v={[resp?.confirmedName || data.referee.name, resp?.confirmedTitle || data.referee.title, resp?.confirmedCompany || data.referee.company].filter(Boolean).join(", ") || "—"} />
+            <Row k="Email" v={resp?.confirmedEmail || data.referee.email} />
+            <Row k="Phone" v={resp?.confirmedPhone || "Not shared"} />
+            <Row k="Preferred contact" v={resp?.preferredContact === "email" ? "Email first" : resp?.preferredContact === "phone" ? "Phone first" : "Not stated"} />
+            <Row k="Timezone" v={resp?.timezone || "Not stated"} />
+            <Row k="Availability" v={resp?.availability || "Not stated"} />
+          </dl>
+        </Section>
+
+        <Section title="Consent you gave">
+          {consents.length ? <ul className="space-y-2.5">{consents.map((c) => { const s = consentState(c); return (
+            <li key={c.scope} className="text-sm">
+              <span className="font-medium">{s === "Active" ? "✓ " : ""}{REFEREE_CONSENT_LABEL[c.scope] ?? c.scope}</span>
+              <span className="block text-muted">{s}{c.granted ? ` · given ${fmtDay(c.grantedAt)}` : ""}{c.expiresAt && s === "Active" ? ` · expires ${fmtDay(c.expiresAt)}` : ""}{c.revokedAt ? ` · revoked ${fmtDay(c.revokedAt)}` : ""}</span>
+            </li>); })}</ul>
+          : <p className="text-sm text-muted">No consent recorded yet. You&apos;ll confirm exactly what can be shared before anything goes to {data.employer}.</p>}
+        </Section>
+
+        <Section title="Booked call">
+          {calls.length ? <ul className="space-y-3">{calls.map((b, i) => (
+            <li key={i} className="text-sm">
+              <span className="font-medium">📅 {b.kind === "fill_together" ? "Fill-it-together call" : "Employer call"}</span>
+              <span className="block text-muted">{fmtWhen(b.startsAt, b.timezone)}{b.durationMin ? ` · about ${b.durationMin} minutes` : ""}</span>
+              <span className="block text-muted">{b.kind === "fill_together" ? `${data.candidate} will type while you talk — you review and sign at the end.` : `${data.employer} may ask how you worked together and for a specific example.`}</span>
+            </li>))}</ul>
+          : <p className="text-sm text-muted">No call booked. {consents.some((c) => c.scope === "employer_contact" && consentState(c) === "Active")
+              ? `${data.employer} may still reach out for a short call, per your consent above.`
+              : "Nobody will call you about this reference."}</p>}
+        </Section>
+      </div>
+
+      <section className="card mt-5"><h2 className="text-base font-bold">What happens next</h2>
+        <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-muted">
+          <li>{data.candidate} has been notified{completed ? " that your reference is complete" : " about the call"}.</li>
+          <li>{data.employer} only sees what you consented to share, through an expiring link — nothing else.</li>
+          <li>{calls.length ? "Keep the call time above; if it stops working, let the candidate know and they can rebook." : "If the employer wants to talk, they'll use the contact details and availability above."}</li>
+        </ol>
+        <p className="mt-3 text-sm text-muted">Changed your mind? You can withdraw consent anytime by contacting {data.candidate} directly, or via our <Link className="font-semibold text-teal underline" href="/contact">contact page</Link>. Withdrawing stops future sharing; it can&apos;t recall a packet already viewed.</p>
+      </section>
+
+      <p className="mt-6 text-center text-sm text-muted">Need references of your own one day?{" "}
+        <Link className="inline-flex min-h-[44px] items-center font-semibold text-teal underline" href="/">Build your own packet — free while in beta</Link></p>
+    </div></Shell>);
+  }
 
   const slots = [1, 2, 3].flatMap((d) => [10, 14].map((h) => { const dt = new Date(); dt.setDate(dt.getDate() + d); dt.setHours(h, 0, 0, 0); return dt; }));
   return (<Shell><section className="mx-auto mt-6 max-w-4xl">
@@ -73,12 +167,12 @@ export default function RefereePage() {
           className={`rounded-xl px-4 py-3 text-left font-semibold min-h-[44px] ${slot === dt.toISOString() ? "bg-teal text-white" : "bg-tint text-teal-deep dark:bg-[#12333F] dark:text-white"}`}>
           {dt.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</button>))}</div>
       <div className="flex flex-col gap-2 sm:flex-row"><button className="btn w-full sm:w-auto" disabled={!slot} onClick={async () => {
-        if (await post({ action: "book", bookingKind, startsAt: slot, timezone: tz })) setState("done"); }}>Confirm booking</button>
+        if (await post({ action: "book", bookingKind, startsAt: slot, timezone: tz })) { await refresh(); setState("done"); } }}>Confirm booking</button>
       <button className="btn-secondary w-full sm:w-auto" onClick={() => setState("choose")}>Back</button></div>
     </div>)}
 
     {state === "form" && (<form className="mt-6 space-y-6" onSubmit={async (e) => { e.preventDefault();
-        if (await post({ action: "submit", ...payload() })) setState("done"); }}>
+        if (await post({ action: "submit", ...payload() })) { await refresh(); setState("done"); } }}>
       <section className="card space-y-4"><h2 className="text-xl font-bold">Your details, exactly as {data.employer} should list them</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           {[["confirmedName","Full name"],["confirmedTitle","Current title"],["confirmedCompany","Company"],["confirmedEmail","Best email"],["confirmedPhone","Best phone"],["availability","Availability (days/times)"]].map(([k, label]) => (
