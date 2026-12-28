@@ -25,7 +25,7 @@ export default async function AskPage() {
     <p className="mt-1 max-w-xl text-muted">{REFERENCE_EXPLAINER}</p>
 
     <section id="add" className="card mt-6 scroll-mt-24">
-      <h2 className="text-xl font-bold">Add a reference</h2>
+      <h2 className="text-xl font-bold">Add a reference <InfoTip /></h2>
       {packets.length === 0 ? (<>
         <p className="mt-1 text-sm text-muted">Create a packet first — then add two primaries and a backup.</p>
         <Link href="/packets/new" className="btn mt-4 w-full sm:w-auto">Create a packet</Link></>)
@@ -48,7 +48,7 @@ export default async function AskPage() {
     </section>
 
     <section id="waiting" className="mt-8 scroll-mt-24" aria-labelledby="waiting-heading">
-      <h2 id="waiting-heading" className="text-xl font-bold">Waiting on</h2>
+      <h2 id="waiting-heading" className="text-xl font-bold">Waiting on <InfoTip label="About waiting" text="References who have not completed yet. Nudges are capped at 3 total, one per day; no response in 14 days auto-archives." /></h2>
       {waiting.length === 0
         ? <p className="card mt-3 text-muted">Nobody outstanding — everyone you&apos;ve asked has completed, or you haven&apos;t asked yet.</p>
         : <ul className="mt-3 space-y-3">{waiting.map(({ r, p }) => (

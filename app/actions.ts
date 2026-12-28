@@ -104,12 +104,34 @@ export async function createShare(fd: FormData) {
   const packet = await db.packet.findFirst({ where: { id: packetId, ownerId: user.id } });
   if (!packet) return;
   const days = Math.min(30, Math.max(1, Number(s(fd, "days") || 14)));
-  const share = await db.shareLink.create({ data: { packetId, recipientName: s(fd, "recipientName") || null,
-    recipientEmail: s(fd, "recipientEmail") || null, showBackup: s(fd, "showBackup") === "on",
-    expiresAt: new Date(Date.now() + days * 86400000) } });
+  const recipientEmail = s(fd, "recipientEmail").toLowerCase() || null;
+  const replaceShareId = s(fd, "replaceShareId");
+  const mode = s(fd, "mode"); // replace | another
+  const activeSame = recipientEmail ? await db.shareLink.findMany({
+    where: { packetId, recipientEmail, revokedAt: null, expiresAt: { gt: new Date() } } }) : [];
+  if (activeSame.length && !replaceShareId && mode !== "replace" && mode !== "another") {
+    const q = new URLSearchParams({ shareWarn: recipientEmail ?? "",
+      recipientName: s(fd, "recipientName"), days: String(days),
+      showBackup: s(fd, "showBackup") });
+    redirect(`/packets/${packetId}?${q}`);
+  }
+  const share = await db.$transaction(async (tx) => {
+    const toRevoke = replaceShareId
+      ? await tx.shareLink.findMany({ where: { id: replaceShareId, packetId, revokedAt: null } })
+      : mode === "replace" ? activeSame : [];
+    for (const old of toRevoke) {
+      await tx.shareLink.update({ where: { id: old.id }, data: { revokedAt: new Date() } });
+      await tx.capabilityToken.updateMany({ where: { shareLinkId: old.id },
+        data: { revokedAt: new Date() } });
+    }
+    return tx.shareLink.create({ data: { packetId, recipientName: s(fd, "recipientName") || null,
+      recipientEmail, showBackup: s(fd, "showBackup") === "on",
+      expiresAt: new Date(Date.now() + days * 86400000) } });
+  });
   const raw = await createToken({ purpose: "packet_share", packetId, shareLinkId: share.id, days });
   await db.packet.update({ where: { id: packetId }, data: { status: "shared" } });
-  await db.activity.create({ data: { packetId, message: `Share link created (${days} days)` } });
+  await db.activity.create({ data: { packetId,
+    message: `Share link created (${days} days)${replaceShareId || mode === "replace" ? " — replaced previous link" : ""}` } });
   redirect(`/packets/${packetId}?share=${encodeURIComponent(appUrl(`/packet/${raw}`))}&shareId=${share.id}`);
 }
 export async function revokeShare(fd: FormData) {

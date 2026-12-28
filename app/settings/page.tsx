@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import InfoTip from "@/components/InfoTip";
 import { Shell, AppNav, Avatar } from "@/components/ui";
 import Prefs from "@/components/Prefs";
 import { updateProfile, deleteAccount, revokeConsent } from "@/app/actions";
@@ -23,7 +24,7 @@ export default async function Settings() {
     include: { referee: true }, orderBy: { grantedAt: "desc" }, take: 30 });
   return (<Shell nav={<AppNav />}><section className="mx-auto mt-6 max-w-2xl space-y-5">
     <div>
-      <h1 className="text-3xl font-bold">Settings</h1>
+      <h1 className="text-3xl font-bold">Settings <InfoTip label="About settings" text="Profile, appearance, privacy, consent receipts, data export and account controls." /></h1>
       <p className="mt-1 text-muted">Account, accessibility, privacy, and your data — grouped in one place.</p>
     </div>
 
@@ -60,7 +61,7 @@ export default async function Settings() {
             <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
               <div className="min-w-0 flex-1">
                 <p className="break-words text-sm font-semibold">{c.referee.name} · {c.scope.replaceAll("_", " ")}</p>
-                <p className="break-words text-sm text-muted">{c.employerName} · {c.grantedAt.toLocaleDateString()}</p>
+                <p className="break-words text-sm text-muted">{c.employerName} · {c.grantedAt.toLocaleDateString("en-CA", { timeZone: "America/Toronto" })}</p>
               </div>
               <span className="pill">{c.revokedAt ? "Revoked" : c.granted ? "Granted" : "Not granted"}</span>
               {c.granted && !c.revokedAt && (

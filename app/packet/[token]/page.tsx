@@ -41,7 +41,7 @@ export default async function PacketView({ params, searchParams }: { params: Pro
   const packet = share.packet;
   const shown = packet.referees.filter((r) => r.slot === "primary" || (share.showBackup && r.slot === "backup"));
   return (<Shell><section className="mx-auto mt-6 max-w-3xl">
-    <p className="pill">Link expires {share.expiresAt.toLocaleDateString()} · viewed by {sp.viewerName} · confidential</p>
+    <p className="pill">Link expires {share.expiresAt.toLocaleDateString("en-CA", { timeZone: "America/Toronto" })} · viewed by {sp.viewerName} · confidential</p>
     <h1 className="mt-3 break-words text-[1.75rem] font-bold leading-tight sm:text-3xl">Reference packet — {packet.owner.name ?? packet.owner.email}</h1>
     <p className="mt-1 text-muted">{packet.roleTitle} · prepared for {packet.employerName}</p>
     <div className="card mt-6 !bg-tint dark:!bg-[#12333F]"><h2 className="font-bold">What this is — and is not</h2>
@@ -57,7 +57,7 @@ export default async function PacketView({ params, searchParams }: { params: Pro
           <p className="text-sm text-muted">{[resp?.confirmedTitle ?? r.title, resp?.confirmedCompany ?? r.company].filter(Boolean).join(", ")}{r.relationship ? ` · ${r.relationship}` : ""}</p></div></div>
         <div className="mt-4 flex flex-wrap gap-2">
           <span className={`pill ${r.status === "completed" ? "!bg-teal font-bold !text-white" : ""}`}>{r.status === "completed" ? "✓ Completed · ready" : "In progress"}</span>
-          {resp?.submittedAt && resp.updatedAt && +resp.updatedAt > +resp.submittedAt + 60000 && <span className="pill">Updated {resp.updatedAt.toLocaleDateString()}</span>}
+          {resp?.submittedAt && resp.updatedAt && +resp.updatedAt > +resp.submittedAt + 60000 && <span className="pill">Updated {resp.updatedAt.toLocaleDateString("en-CA", { timeZone: "America/Toronto" })}</span>}
           <span className="pill">{verificationLevel(resp?.confirmedEmail ?? r.email, resp?.confirmedCompany ?? r.company)}</span>
           <span className="pill">{resp?.confirmedPhone || r.phone ? "Phone confirmed" : "No phone yet"}</span>
           <span className="pill">{activeConsents.length ? "Consent on record" : "Consent pending"}</span>
@@ -69,7 +69,7 @@ export default async function PacketView({ params, searchParams }: { params: Pro
           {typeof answers.linkedinUrl === "string" && answers.linkedinUrl && <div className="min-w-0"><dt className="font-semibold">Profile</dt><dd className="break-all"><a className="text-teal underline" href={answers.linkedinUrl} target="_blank" rel="noreferrer">{answers.linkedinUrl}</a></dd></div>}
           <div><dt className="font-semibold">Availability</dt><dd>{resp?.availability ?? "—"}{resp?.timezone ? ` (${resp.timezone})` : ""}</dd></div>
         </dl>
-        {activeConsents.length > 0 && <p className="mt-3 text-sm text-muted">Consented to be contacted by {packet.employerName} about {packet.roleTitle}. Consent recorded {activeConsents[0].grantedAt.toLocaleDateString()}.</p>}
+        {activeConsents.length > 0 && <p className="mt-3 text-sm text-muted">Consented to be contacted by {packet.employerName} about {packet.roleTitle}. Consent recorded {activeConsents[0].grantedAt.toLocaleDateString("en-CA", { timeZone: "America/Toronto" })}.</p>}
         {strengths.length > 0 && <p className="mt-3 flex flex-wrap gap-2">{strengths.map((x: string) => <span key={x} className="pill">{x}</span>)}</p>}
         {resp?.wouldWorkAgain && <p className="mt-3 text-sm"><strong>Would work with them again:</strong> {resp.wouldWorkAgain}</p>}
         {resp?.shareStatement && resp.writtenStatement && <blockquote className="mt-3 rounded-xl bg-tint p-4 dark:bg-[#12333F]">“{resp.writtenStatement}”</blockquote>}

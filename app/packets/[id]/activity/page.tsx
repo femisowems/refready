@@ -29,7 +29,7 @@ export default async function ActivityPage({ params, searchParams }: {
     const p = new URLSearchParams({ type, q: sp.q ?? "", page: String(page), ...over });
     return `/packets/${id}/activity?${p}`;
   };
-  return (<Shell><AppNav /><section className="mx-auto mt-6 max-w-3xl">
+  return (<Shell nav={<AppNav />}><section className="mx-auto mt-6 max-w-3xl">
     <Link href={`/packets/${id}`} className="font-semibold text-teal underline">← Packet</Link>
     <h1 className="mt-2 text-3xl font-bold">Activity — {packet.employerName}</h1>
     <p className="mt-1 text-muted">Full timeline. Messages carry status only, never reference content.</p>
