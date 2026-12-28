@@ -9,7 +9,7 @@ import { sendEmail, templates } from "@/lib/email";
 import { rateLimit } from "@/lib/rate-limit";
 import { NUDGE_COOLDOWN_MS, NUDGE_MAX, nudgeCooldownUntil } from "@/lib/nudge";
 import { deadlineValid, inviteDays } from "@/lib/archive";
-import { withArchivedShare } from "@/lib/share-archive";
+import { legacyArchivedShareIds, userNote } from "@/lib/share-archive";
 
 async function requireUser() { const u = await currentUser(); if (!u) redirect("/login"); return u; }
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -246,7 +246,8 @@ export async function retryReferee(fd: FormData) {
 }
 
 // Archive a share link (history retained, never deleted). Archiving an
-// active link revokes it first; restore only un-hides it.
+// active link revokes it first; restore only un-hides it. Metadata lives in
+// internal EmailEvent records, never in user-visible notes.
 export async function archiveShare(fd: FormData) {
   const user = await requireUser();
   const share = await db.shareLink.findFirst({ where: { id: s(fd, "shareId"),
@@ -258,8 +259,18 @@ export async function archiveShare(fd: FormData) {
     await db.capabilityToken.updateMany({ where: { shareLinkId: share.id },
       data: { revokedAt: new Date() } });
   }
-  await db.packet.update({ where: { id: share.packetId },
-    data: { note: withArchivedShare(share.packet.note, share.id, archived) } });
+  // Migrate legacy JSON-in-note ids, then restore/blank the user note.
+  for (const legacyId of legacyArchivedShareIds(share.packet.note)) {
+    if (legacyId !== share.id) await db.emailEvent.create({ data: {
+      toEmail: user.email, template: "share_archived", provider: "internal",
+      status: "archived", detail: legacyId } });
+  }
+  if (legacyArchivedShareIds(share.packet.note).length || userNote(share.packet.note) !== share.packet.note)
+    await db.packet.update({ where: { id: share.packetId },
+      data: { note: userNote(share.packet.note) } });
+  await db.emailEvent.create({ data: { toEmail: user.email,
+    template: archived ? "share_archived" : "share_restored", provider: "internal",
+    status: archived ? "archived" : "restored", detail: share.id } });
   await db.activity.create({ data: { packetId: share.packetId,
     message: archived ? "Share link archived" : "Share link restored from archive" } });
   revalidatePath(`/packets/${share.packetId}`); revalidatePath("/share");

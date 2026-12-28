@@ -12,7 +12,7 @@ import { addReferee, activateBackup, archiveReferee, createShare, revokeShare, r
 import { isStale } from "@/lib/reminders";
 import { shouldAutoArchive } from "@/lib/archive";
 import { groupActivities } from "@/lib/activity";
-import { archivedShareIds } from "@/lib/share-archive";
+import { archivedIdsFromEvents, legacyArchivedShareIds, userNote } from "@/lib/share-archive";
 export const dynamic = "force-dynamic";
 
 function Stat({ label, value, detail }: { label: string; value: string; detail?: string }) {
@@ -50,6 +50,11 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
   const calls = packet.referees.flatMap((r) => r.bookings).filter((b) => b.status === "booked");
   const totalViews = packet.shareLinks.reduce((n, x) => n + x.viewCount, 0);
   const next = nextBestAction(packet.referees, packet.requiredCount, packet.deadline, activeShares.length > 0, now);
+  const archiveEvents = await db.emailEvent.findMany({
+    where: { template: { in: ["share_archived", "share_restored"] } },
+    select: { template: true, detail: true, createdAt: true } });
+  const archivedIds = [...new Set([...archivedIdsFromEvents(archiveEvents),
+    ...legacyArchivedShareIds(packet.note)])];
   const bench = await db.referee.findMany({ where: { packet: { ownerId: user.id },
       packetId: { not: packet.id }, status: "completed" },
     include: { response: true, packet: true }, orderBy: { updatedAt: "desc" }, take: 10 });
@@ -200,7 +205,7 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
             <Row k="Deadline" v={packet.deadline ? fmtDateTime(packet.deadline) : "not set"} />
             <Row k="Created" v={fmtDateTime(packet.createdAt)} /><Row k="Updated" v={`${fmtDateTime(packet.updatedAt)} (${relativeTime(packet.updatedAt, now)})`} />
           </div>
-          {packet.note && <p className="mt-3 break-words rounded-xl bg-tint p-3 text-sm dark:bg-[#12333F]"><span className="font-semibold">Your note: </span>{packet.note}</p>}
+          {userNote(packet.note) && <p className="mt-3 break-words rounded-xl bg-tint p-3 text-sm dark:bg-[#12333F]"><span className="font-semibold">Your note: </span>{userNote(packet.note)}</p>}
         </section>
 
         {er && (<section className="card"><h2 className="font-bold">Employer request <InfoTip label="About the employer request" text="Who asked for these references and what they need. You consented first; they see status, not private content." /></h2>
@@ -211,7 +216,7 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
             <Row k="You consented" v={er.candidateConsentedAt ? fmtDateTime(er.candidateConsentedAt) : "not yet"} />
             <Row k="Requested" v={fmtDateTime(er.createdAt)} />
           </div>
-          {er.note && <p className="mt-3 break-words text-sm text-muted">{er.note}</p>}
+          {userNote(er.note) && <p className="mt-3 break-words text-sm text-muted">{userNote(er.note)}</p>}
         </section>)}
 
         <section className="card"><h2 className="font-bold">Readiness checklist <InfoTip label="About readiness" text="What is done and what is missing before this packet is ready to share with the employer." /></h2>
@@ -234,7 +239,7 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
 
         <section className="card"><h2 className="font-bold">Share links <InfoTip label="About share links" text="Every link you created, with recipient, views and expiry. Links are shown once — regenerate to get a fresh one; regenerating revokes the old link." /></h2>
           {packet.shareLinks.length === 0 ? <p className="mt-2 text-sm text-muted">None yet. When you share, recipient, views, expiry and last-viewed show here.</p> :
-          <ul className="mt-3 space-y-4 text-sm">{packet.shareLinks.filter((x) => !archivedShareIds(packet.note).includes(x.id)).map((x) => (
+          <ul className="mt-3 space-y-4 text-sm">{packet.shareLinks.filter((x) => !archivedIds.includes(x.id)).map((x) => (
             <li key={x.id} className="border-b border-tint pb-3 last:border-0 dark:border-[#12333F]">
               <p className="flex flex-wrap items-center gap-2"><span className="break-words font-semibold">{x.recipientName ?? "Employer"}</span><span className="pill">{shareStatus(x, now)}</span>
               <span className="text-muted">· created {fmtDateTime(x.createdAt)} · {x.viewCount} views · #{x.id.slice(-4)}</span>
@@ -268,11 +273,11 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
                   {shareStatus(x, now) === "Active" ? "Revoke + archive" : "Archive"}</button></form>
               </div>
             </li>))}</ul>}
-          {packet.shareLinks.some((x) => archivedShareIds(packet.note).includes(x.id)) && (
+          {packet.shareLinks.some((x) => archivedIds.includes(x.id)) && (
           <details className="mt-4"><summary className="cursor-pointer font-semibold">
-            Archived links ({packet.shareLinks.filter((x) => archivedShareIds(packet.note).includes(x.id)).length})</summary>
+            Archived links ({packet.shareLinks.filter((x) => archivedIds.includes(x.id)).length})</summary>
             <ul className="mt-2 space-y-2 text-sm">
-            {packet.shareLinks.filter((x) => archivedShareIds(packet.note).includes(x.id)).map((x) => (
+            {packet.shareLinks.filter((x) => archivedIds.includes(x.id)).map((x) => (
               <li key={x.id} className="flex flex-wrap items-center gap-2">
                 <span>{x.recipientName ?? "Employer"}{x.recipientEmail ? ` · ${x.recipientEmail}` : ""} · {shareStatus(x, now)} · {x.viewCount} views · #{x.id.slice(-4)}</span>
                 <form action={archiveShare}><input type="hidden" name="shareId" value={x.id} />
