@@ -1,11 +1,12 @@
 import Link from "next/link";
+import NudgeButton from "@/components/NudgeButton";
 import { redirect, notFound } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Shell, AppNav, StatusPill, Avatar } from "@/components/ui";
 import { deriveQuiet, isPersonalEmail, consentIsActive } from "@/lib/domain";
 import { fmtDateTime, relativeTime, CONSENT_LABEL, parseAnswers, parseStrengths, referenceTimeline } from "@/lib/packet-detail";
-import { nudgeReferee, activateBackup, archiveReferee } from "@/app/actions";
+import { activateBackup, archiveReferee } from "@/app/actions";
 import { isPublicToCandidate, canCandidateReadPrivateFeedback } from "@/lib/privacy";
 export const dynamic = "force-dynamic";
 
@@ -51,7 +52,7 @@ export default async function ReferencePage({ params }: { params: Promise<{ id: 
       </div></div>
 
     <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap [&_form]:w-full sm:[&_form]:w-auto [&_button]:w-full sm:[&_button]:w-auto">
-      {r.status !== "completed" && r.status !== "declined" && <form action={nudgeReferee}><input type="hidden" name="refereeId" value={r.id} /><button className="btn-secondary !py-2" type="submit">Send nudge</button></form>}
+      {r.status !== "completed" && r.status !== "declined" && <NudgeButton refereeId={r.id} lastNudgeAt={r.lastNudgeAt?.toISOString() ?? null} nudgeCount={r.nudgeCount} />}
       {r.slot === "backup" && <form action={activateBackup}><input type="hidden" name="refereeId" value={r.id} /><button className="btn !py-2" type="submit">Activate as primary</button></form>}
       <form action={archiveReferee}><input type="hidden" name="refereeId" value={r.id} /><button className="btn-secondary !py-2" type="submit">{r.slot === "archived" ? "Restore to bench" : "Archive"}</button></form>
     </div>

@@ -6,7 +6,12 @@ import { Shell, AppNav, StatusPill, Avatar } from "@/components/ui";
 import { readyCount, readinessChecklist, deriveQuiet, isPersonalEmail } from "@/lib/domain";
 import { readinessPercent, deadlineLabel, relativeTime, fmtDateTime, KIND_LABEL, nextBestAction, shareStatus, parseStrengths } from "@/lib/packet-detail";
 import InfoTip from "@/components/InfoTip";
-import { addReferee, nudgeReferee, activateBackup, archiveReferee, createShare, revokeShare } from "@/app/actions";
+import NudgeButton from "@/components/NudgeButton";
+import CopyButton from "@/components/CopyButton";
+import { addReferee, activateBackup, archiveReferee, createShare, revokeShare, reuseReferee, retryReferee } from "@/app/actions";
+import { isStale } from "@/lib/reminders";
+import { shouldAutoArchive } from "@/lib/archive";
+import { groupActivities } from "@/lib/activity";
 export const dynamic = "force-dynamic";
 
 function Stat({ label, value, detail }: { label: string; value: string; detail?: string }) {
@@ -20,14 +25,20 @@ function Row({ k, v }: { k: string; v: React.ReactNode }) {
     <span className="text-muted">{k}</span><span className="min-w-0 break-words text-right font-medium">{v}</span></div>);
 }
 
-export default async function PacketPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ share?: string }> }) {
+export default async function PacketPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ share?: string; shareId?: string }> }) {
   const user = await currentUser(); if (!user) redirect("/login");
-  const { id } = await params; const { share } = await searchParams;
+  const { id } = await params; const { share, shareId } = await searchParams;
   const packet = await db.packet.findFirst({ where: { id, ownerId: user.id },
     include: { referees: { include: { response: true, bookings: true, consents: true, emailEvents: true }, orderBy: { createdAt: "asc" } },
       shareLinks: { orderBy: { createdAt: "desc" } }, activities: { orderBy: { createdAt: "desc" }, take: 30 },
       employerRequest: true } });
   if (!packet) notFound();
+  for (const r of packet.referees) if (shouldAutoArchive(r)) {
+    await db.referee.update({ where: { id: r.id }, data: { status: "archived" } });
+    r.status = "archived";
+    await db.activity.create({ data: { packetId: packet.id,
+      message: `${r.name} auto-archived after 14 days with no response — consider activating your backup` } });
+  }
   const now = new Date();
   const ready = readyCount(packet.referees);
   const pct = readinessPercent(ready, packet.requiredCount);
@@ -38,6 +49,9 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
   const calls = packet.referees.flatMap((r) => r.bookings).filter((b) => b.status === "booked");
   const totalViews = packet.shareLinks.reduce((n, x) => n + x.viewCount, 0);
   const next = nextBestAction(packet.referees, packet.requiredCount, packet.deadline, activeShares.length > 0, now);
+  const bench = await db.referee.findMany({ where: { packet: { ownerId: user.id },
+      packetId: { not: packet.id }, status: "completed" },
+    include: { response: true, packet: true }, orderBy: { updatedAt: "desc" }, take: 10 });
   const er = packet.employerRequest;
   return (<Shell nav={<AppNav />}>
     <p className="text-sm font-medium text-teal">{KIND_LABEL[packet.kind] ?? packet.kind} · {packet.employerName}</p>
@@ -64,7 +78,27 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
       <Stat label="Deadline" value={packet.deadline ? packet.deadline.toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "—"} detail={deadlineLabel(packet.deadline, now)} />
     </section>
 
-    {share && <p className="card mt-6 break-all" role="status"><strong>Share link (copy now — shown once):</strong><br /><a className="text-teal underline" href={share}>{share}</a></p>}
+    {share && (() => { const x = packet.shareLinks.find((l) => l.id === shareId) ?? packet.shareLinks[0];
+      return (<section className="card mt-6" role="status">
+        <h2 className="font-bold">Share link created — copy now, shown once</h2>
+        <p className="mt-2 break-all"><a className="text-teal underline" href={share}>{share}</a></p>
+        <div className="mt-3 flex flex-wrap gap-2"><CopyButton text={share} />
+          <a className="btn-secondary" href={share} target="_blank" rel="noreferrer">Open preview</a>
+          {x && shareStatus(x, now) === "Active" && <form action={revokeShare}>
+            <input type="hidden" name="shareId" value={x.id} />
+            <button className="btn-secondary" type="submit">Revoke</button></form>}
+        </div>
+        {x && <div className="mt-3">
+          <Row k="Recipient" v={`${x.recipientName ?? "Employer"}${x.recipientEmail ? ` · ${x.recipientEmail}` : ""}`} />
+          <Row k="Created" v={fmtDateTime(x.createdAt)} />
+          <Row k="Expires" v={`${fmtDateTime(x.expiresAt)} · ${deadlineLabel(x.expiresAt, now)}`} />
+          <Row k="Views" v={`${x.viewCount}${x.lastViewedAt ? ` · last ${fmtDateTime(x.lastViewedAt)}` : ""}`} />
+          <Row k="Backup included" v={x.showBackup ? "yes" : "no"} />
+        </div>}
+        <p className="mt-3 text-sm text-muted"><strong>What&apos;s included:</strong> full reference responses for the employer
+        (answers, statement as consented, contact, availability). You cannot read reference content unless the author opted public.
+        Anyone with this link can open it after the viewer attestation — treat it like a password and revoke if it leaks.</p>
+      </section>); })()}
 
     <section className="mt-8 grid gap-5 lg:grid-cols-[1.6fr_1fr]">
       <div className="min-w-0 space-y-4">
@@ -99,13 +133,26 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
               </div></div>
             <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap [&_form]:w-full sm:[&_form]:w-auto [&_button]:w-full sm:[&_button]:w-auto">
               <Link className="btn-secondary !py-2" href={`/packets/${packet.id}/references/${r.id}`}>View details</Link>
-              {r.status !== "completed" && r.status !== "declined" && <form action={nudgeReferee}><input type="hidden" name="refereeId" value={r.id} /><button className="btn-secondary !py-2" type="submit">Send nudge</button></form>}
+              {r.status === "archived" && <form action={retryReferee}><input type="hidden" name="refereeId" value={r.id} />
+                <button className="btn-secondary !py-2" type="submit">Try again — fresh invite</button></form>}
+              {r.status !== "completed" && r.status !== "declined" && r.status !== "archived" && <NudgeButton refereeId={r.id} lastNudgeAt={r.lastNudgeAt?.toISOString() ?? null} nudgeCount={r.nudgeCount} />}
               {r.slot === "backup" && <form action={activateBackup}><input type="hidden" name="refereeId" value={r.id} /><button className="btn !py-2" type="submit">Activate as primary</button></form>}
               <form action={archiveReferee}><input type="hidden" name="refereeId" value={r.id} /><button className="btn-secondary !py-2" type="submit">{r.slot === "archived" ? "Restore to bench" : "Archive"}</button></form>
             </div>
           </article>); })}
         {packet.referees.length === 0 && <p className="card text-muted">No references yet. Add two primaries and a backup below.</p>}
 
+        {bench.length > 0 && <section className="card space-y-3"><h2 className="text-xl font-bold">Reuse from your bench</h2>
+          <p className="text-sm text-muted">We email them to re-confirm consent for {packet.employerName} — nothing is re-shared until they do.</p>
+          {bench.map((b) => <form key={b.id} action={reuseReferee} className="flex flex-wrap items-center gap-2 text-sm">
+            <input type="hidden" name="packetId" value={packet.id} />
+            <input type="hidden" name="sourceRefereeId" value={b.id} />
+            <span className="font-semibold">{b.name}</span>
+            <span className="text-muted">{b.packet.employerName}{isStale(b.response?.submittedAt, now) ? " · stale (>90 days) — refresh requested" : ""}</span>
+            <select name="slot" className="input !w-auto" aria-label="Slot"><option value="primary">Primary</option><option value="backup">Backup</option></select>
+            <button className="btn-secondary" type="submit">Reuse + re-confirm</button>
+          </form>)}
+        </section>}
         <form action={addReferee} className="card space-y-4">
           <h2 className="text-xl font-bold">Add a reference <InfoTip /></h2>
           <p className="text-sm text-muted">The people who&apos;ll vouch for your work — usually a former manager, client, or senior teammate. We ask their permission first.</p>
@@ -179,15 +226,28 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
                 <Row k="Backup shown" v={x.showBackup ? "yes" : "no"} />
                 {x.revokedAt && <Row k="Revoked" v={fmtDateTime(x.revokedAt)} />}
               </div>
-              {shareStatus(x, now) === "Active" && <form action={revokeShare} className="mt-2"><input type="hidden" name="shareId" value={x.id} /><button className="btn-secondary !min-h-[44px] !px-4 !py-2" type="submit">Revoke</button></form>}
+              <p className="mt-2 text-muted">Includes full employer responses as consented; candidate cannot read content unless author opted public.
+              Anyone with the link can open it after viewer attestation — revoke if it leaks.</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+              {shareStatus(x, now) === "Active" && <form action={revokeShare}><input type="hidden" name="shareId" value={x.id} /><button className="btn-secondary !min-h-[44px] !px-4 !py-2" type="submit">Revoke</button></form>}
+              <form action={createShare}>
+                <input type="hidden" name="packetId" value={packet.id} />
+                <input type="hidden" name="recipientName" value={x.recipientName ?? ""} />
+                <input type="hidden" name="recipientEmail" value={x.recipientEmail ?? ""} />
+                <input type="hidden" name="days" value="14" />
+                {x.showBackup && <input type="hidden" name="showBackup" value="on" />}
+                <button className="btn-secondary !min-h-[44px] !px-4 !py-2" type="submit">Regenerate fresh link</button>
+              </form></div>
             </li>))}</ul>}</section>
 
-        <section className="card"><h2 className="font-bold">Activity timeline</h2>
+        <section className="card"><h2 className="font-bold">Activity</h2>
           {packet.activities.length === 0 ? <p className="mt-2 text-sm text-muted">Nothing yet — invites, opens, consents and shares will land here.</p> :
-          <ol className="mt-3 space-y-3 text-sm">{packet.activities.map((a) => (
+          <ol className="mt-3 space-y-3 text-sm">{groupActivities(packet.activities).slice(0, 5).map((a) => (
             <li key={a.id} className="flex gap-3"><span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal" aria-hidden />
-              <span className="min-w-0"><span className="break-words">{a.message}</span>
-              <span className="block text-xs text-muted">{fmtDateTime(a.createdAt)} · {relativeTime(a.createdAt, now)}</span></span></li>))}</ol>}</section>
+              <span className="min-w-0"><span className="break-words">{a.message}{a.count > 1 ? ` ×${a.count}` : ""}</span>
+              <span className="block text-xs text-muted">{fmtDateTime(a.createdAt)} · {relativeTime(a.createdAt, now)}</span></span></li>))}</ol>}
+          <Link href={`/packets/${packet.id}/activity`} className="mt-3 inline-flex min-h-[44px] items-center font-semibold text-teal underline">View all activity →</Link>
+        </section>
       </aside>
     </section>
   </Shell>);

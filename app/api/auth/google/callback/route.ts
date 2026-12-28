@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { createSession } from "@/lib/auth";
+import { safeNext } from "@/lib/author-auth";
 import { googleRedirectUri, isGoogleConfigured, parseGoogleProfile, statesMatch, GOOGLE_STATE_COOKIE } from "@/lib/google";
 
 function fail(req: Request) {
@@ -45,7 +46,10 @@ export async function GET(req: Request) {
       create: { email: profile.email, name: profile.name },
     });
     await createSession(user.id);
-    return NextResponse.redirect(new URL("/dashboard", req.url));
+    const jar = await cookies();
+    const next = safeNext(jar.get("rr_next")?.value);
+    jar.delete("rr_next");
+    return NextResponse.redirect(new URL(next, req.url));
   } catch {
     return fail(req);
   }

@@ -1,10 +1,11 @@
 import Link from "next/link";
+import NudgeButton from "@/components/NudgeButton";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Shell, AppNav, StatusPill, Avatar } from "@/components/ui";
 import { deriveQuiet } from "@/lib/domain";
-import { nudgeReferee } from "@/app/actions";
+import {} from "@/app/actions";
 import InfoTip, { REFERENCE_EXPLAINER } from "@/components/InfoTip";
 export const dynamic = "force-dynamic";
 
@@ -59,7 +60,7 @@ export default async function AskPage() {
             </div>
             <StatusPill status={deriveQuiet(r.status, r.openedAt ?? r.inviteSentAt)} />
             <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-              {r.status !== "declined" && <form action={nudgeReferee}><input type="hidden" name="refereeId" value={r.id} /><button type="submit" className="btn-secondary w-full !py-2 sm:w-auto">Send nudge</button></form>}
+              {r.status !== "declined" && <NudgeButton refereeId={r.id} lastNudgeAt={r.lastNudgeAt?.toISOString() ?? null} nudgeCount={r.nudgeCount} />}
               <Link href={`/packets/${p.id}`} className="btn-secondary w-full !py-2 sm:w-auto">Open packet</Link>
             </div>
           </li>))}</ul>}
