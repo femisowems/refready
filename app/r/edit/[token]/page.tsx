@@ -16,7 +16,7 @@ type Data = { candidate: string; employer: string; role: string; kind: string; e
 export default function RefereeEditPage() {
   const { token } = useParams<{ token: string }>();
   const [data, setData] = useState<Data | null>(null);
-  const [state, setState] = useState<"loading" | "invalid" | "expired" | "ready" | "saved" | "revoked" | "withdrawn">("loading");
+  const [state, setState] = useState<"loading" | "invalid" | "expired" | "ready" | "saved" | "revoked" | "withdrawn" | "deleted">("loading");
   const [style, setStyle] = useState<"quick" | "written">("quick");
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -24,7 +24,7 @@ export default function RefereeEditPage() {
   const [shareStatement, setShareStatement] = useState(false);
   const [sharePrivate, setSharePrivate] = useState(false);
   const [newLink, setNewLink] = useState("");
-  const [confirm, setConfirm] = useState<"" | "revoke" | "withdraw">("");
+  const [confirm, setConfirm] = useState<"" | "revoke" | "withdraw" | "delete">("");
   const [msg, setMsg] = useState("");
   const tz = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, []);
 
@@ -62,6 +62,7 @@ export default function RefereeEditPage() {
   if (!data) return null;
   if (state === "revoked") return <Shell><section className="card mx-auto mt-10 max-w-lg text-center"><h1 className="text-2xl font-bold">Edit link turned off</h1><p className="mt-2 text-muted">This link no longer works. Your reference itself is unchanged.</p></section></Shell>;
   if (state === "withdrawn") return <Shell><section className="card mx-auto mt-10 max-w-lg text-center"><h1 className="text-2xl font-bold">Consent withdrawn</h1><p className="mt-2 text-muted">{data.candidate} has been notified and future sharing is stopped. A packet already viewed can&apos;t be recalled.</p></section></Shell>;
+  if (state === "deleted") return <Shell><section className="card mx-auto mt-10 max-w-lg text-center"><h1 className="text-2xl font-bold">Submission deleted</h1><p className="mt-2 text-muted">Your answers and consents are deleted, this link is off, and {data.candidate} was notified without any content.</p></section></Shell>;
   if (state === "saved") return (<Shell><section className="card mx-auto mt-10 max-w-lg text-center">
     <h1 className="text-2xl font-bold">Changes saved — thank you</h1>
     <p className="mt-2 text-muted">{data.candidate} has been notified. We emailed an updated receipt with a fresh edit link (the old one no longer works).</p>
@@ -173,7 +174,8 @@ export default function RefereeEditPage() {
       <p className="mt-1 text-sm text-muted">Anyone with this link can edit your submission — keep it private.</p>
       {confirm === "" && <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <button type="button" className="btn-secondary" onClick={() => setConfirm("revoke")}>Turn off this edit link</button>
-        <button type="button" className="btn-secondary" onClick={() => setConfirm("withdraw")}>Withdraw consent</button></div>}
+        <button type="button" className="btn-secondary" onClick={() => setConfirm("withdraw")}>Withdraw consent</button>
+        <button type="button" className="btn-secondary" onClick={() => setConfirm("delete")}>Delete my submission</button></div>}
       {confirm === "revoke" && <div className="mt-3 text-sm"><p>Turn this link off? Your reference stays as-is; you&apos;d need a fresh link to edit again.</p>
         <div className="mt-2 flex flex-col gap-2 sm:flex-row">
         <button type="button" className="btn" onClick={async () => { if (await post({ action: "revoke_link" })) setState("revoked"); }}>Yes, turn it off</button>
@@ -182,6 +184,10 @@ export default function RefereeEditPage() {
         <div className="mt-2 flex flex-col gap-2 sm:flex-row">
         <button type="button" className="btn" onClick={async () => { if (await post({ action: "withdraw_consent" })) setState("withdrawn"); }}>Yes, withdraw consent</button>
         <button type="button" className="btn-secondary" onClick={() => setConfirm("")}>Keep my consent</button></div></div>}
+      {confirm === "delete" && <div className="mt-3 text-sm"><p><strong>Delete everything?</strong> Your answers, statement and consents are permanently deleted and {data.candidate} is notified (no content). This cannot be undone.</p>
+        <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+        <button type="button" className="btn" onClick={async () => { if (await post({ action: "delete_submission" })) setState("deleted"); }}>Yes, delete my submission</button>
+        <button type="button" className="btn-secondary" onClick={() => setConfirm("")}>Keep it</button></div></div>}
       <p className="mt-4 text-sm text-muted">Questions? <Link className="font-semibold text-teal underline" href="/contact">Contact us</Link> ·{" "}
         <Link className="font-semibold text-teal underline" href="/">Build your own packet — free while in beta</Link></p>
     </section>
