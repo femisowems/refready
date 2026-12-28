@@ -8,6 +8,8 @@ import { EDIT_TOKEN_PURPOSE, editConsentError } from "@/lib/receipt";
 import { issueEditLinkAndReceipt } from "@/lib/edit-link";
 import { editLockReason } from "@/lib/edit-window";
 import { createHash } from "node:crypto";
+import { currentUser } from "@/lib/auth";
+import { canAuthorAct } from "@/lib/author-auth";
 
 // Secure receipt/edit link for a reference who already submitted.
 // No account: the hashed, expiring, revocable token is the credential.
@@ -43,7 +45,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
     return NextResponse.json({ error: "device_mismatch" }, { status: 403 });
   const viewedShare = await db.shareLink.findFirst({ where: { packetId: referee.packetId, viewCount: { gt: 0 } } });
   const versions = await db.emailEvent.count({ where: { refereeId: referee.id, template: "response_version" } });
+  const user = await currentUser();
   return NextResponse.json({
+    auth: { signedIn: !!user, email: user?.email ?? null,
+      matches: canAuthorAct(user?.email, referee),
+      authorEmail: referee.response?.confirmedEmail ?? referee.email },
     editLocked: editLockReason(referee.response?.submittedAt, !!viewedShare),
     version: versions + 1,
     candidate: referee.packet.owner.name ?? referee.packet.owner.email,
@@ -77,6 +83,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   const parsed = bodySchema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return NextResponse.json({ error: "Check the form and try again." }, { status: 400 });
   const b = parsed.data; const { referee } = found;
+  const user = await currentUser();
+  if (!user) return NextResponse.json({ error: "auth_required",
+    message: "Sign in as the reference author to make changes." }, { status: 401 });
+  if (!canAuthorAct(user.email, referee)) return NextResponse.json({ error: "auth_mismatch",
+    message: `You're signed in as ${user.email}, but this reference belongs to ${referee.response?.confirmedEmail ?? referee.email}. Switch accounts to make changes.` }, { status: 403 });
   if (!(await deviceGate(req, referee.id)))
     return NextResponse.json({ error: "This edit link is bound to the device that first opened it. Email yourself a fresh link from your original invite." }, { status: 403 });
   const candidate = referee.packet.owner.name ?? referee.packet.owner.email;

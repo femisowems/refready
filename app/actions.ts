@@ -7,6 +7,8 @@ import { currentUser, destroySession } from "@/lib/auth";
 import { createToken, appUrl } from "@/lib/tokens";
 import { sendEmail, templates } from "@/lib/email";
 import { rateLimit } from "@/lib/rate-limit";
+import { NUDGE_COOLDOWN_MS, NUDGE_MAX, nudgeCooldownUntil } from "@/lib/nudge";
+import { deadlineValid, inviteDays } from "@/lib/archive";
 
 async function requireUser() { const u = await currentUser(); if (!u) redirect("/login"); return u; }
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -16,6 +18,7 @@ export async function createPacket(fd: FormData) {
   const data = z.object({ employerName: z.string().min(1).max(160), roleTitle: z.string().min(1).max(160),
     requiredCount: z.coerce.number().int().min(1).max(5), deadline: z.string().optional(), kind: z.string().optional() })
     .parse({ employerName: s(fd, "employerName"), roleTitle: s(fd, "roleTitle"), requiredCount: s(fd, "requiredCount") || 2, deadline: s(fd, "deadline"), kind: s(fd, "kind") });
+  if (data.deadline && !deadlineValid(new Date(data.deadline))) redirect("/dashboard?error=deadline90");
   const packet = await db.packet.create({ data: { ownerId: user.id, employerName: data.employerName, roleTitle: data.roleTitle,
     requiredCount: data.requiredCount, deadline: data.deadline ? new Date(data.deadline) : null,
     kind: data.kind === "self_request" ? "self_request" : "candidate" } });
@@ -27,7 +30,7 @@ export async function inviteReferee(packetId: string, refereeId: string) {
   const referee = await db.referee.findUnique({ where: { id: refereeId }, include: { packet: { include: { owner: true } } } });
   if (!referee) return;
   if (!rateLimit(`invite:${referee.email}`, 10, 3600000)) return;
-  const raw = await createToken({ purpose: "referee_invite", refereeId, packetId, days: 21, email: referee.email });
+  const raw = await createToken({ purpose: "referee_invite", refereeId, packetId, days: inviteDays(referee.packet.deadline), email: referee.email });
   const link = appUrl(`/r/${raw}`);
   const t = templates.refereeInvite({ candidate: referee.packet.owner.name ?? referee.packet.owner.email,
     employer: referee.packet.employerName, role: referee.packet.roleTitle, link, note: referee.personalNote ?? undefined });
@@ -51,16 +54,29 @@ export async function addReferee(fd: FormData) {
   revalidatePath(`/packets/${packetId}`); redirect(`/packets/${packetId}`);
 }
 
-export async function nudgeReferee(fd: FormData) {
+export interface NudgeState { status: "idle" | "sent" | "cooldown" | "capped" | "error"; message: string }
+export async function nudgeReferee(_prev: NudgeState, fd: FormData): Promise<NudgeState> {
   const user = await requireUser();
   const referee = await db.referee.findFirst({ where: { id: s(fd, "refereeId"), packet: { ownerId: user.id } }, include: { packet: true } });
-  if (!referee) return;
-  const raw = await createToken({ purpose: "referee_invite", refereeId: referee.id, packetId: referee.packetId, days: 21, email: referee.email });
+  if (!referee) return { status: "error", message: "Reference not found." };
+  if (referee.nudgeCount >= NUDGE_MAX) return { status: "capped",
+    message: `Nudge limit reached (${NUDGE_MAX} of ${NUDGE_MAX}) — try activating your backup. No email sent.` };
+  // Atomic claim: only one nudge per 24h, even under repeated clicks.
+  const cutoff = new Date(Date.now() - NUDGE_COOLDOWN_MS);
+  const claim = await db.referee.updateMany({
+    where: { id: referee.id, nudgeCount: { lt: NUDGE_MAX }, OR: [{ lastNudgeAt: null }, { lastNudgeAt: { lt: cutoff } }] },
+    data: { lastNudgeAt: new Date(), nudgeCount: { increment: 1 } } });
+  if (claim.count === 0) {
+    const until = nudgeCooldownUntil(referee.lastNudgeAt);
+    return { status: "cooldown",
+      message: `Already nudged recently — next nudge available ${until?.toLocaleString() ?? "tomorrow"}. No email sent.` };
+  }
+  const raw = await createToken({ purpose: "referee_invite", refereeId: referee.id, packetId: referee.packetId, days: inviteDays(referee.packet.deadline), email: referee.email });
   const t = templates.reminder({ candidate: user.name ?? user.email, employer: referee.packet.employerName, link: appUrl(`/r/${raw}`) });
   await sendEmail({ to: referee.email, subject: t.subject, text: t.text, html: t.html, template: "reminder", refereeId: referee.id });
-  await db.referee.update({ where: { id: referee.id }, data: { lastNudgeAt: new Date(), nudgeCount: { increment: 1 } } });
   await db.activity.create({ data: { packetId: referee.packetId, message: `Nudge sent to ${referee.name}` } });
   revalidatePath(`/packets/${referee.packetId}`); revalidatePath("/ask");
+  return { status: "sent", message: `Reminder emailed to ${referee.name}.` };
 }
 
 export async function activateBackup(fd: FormData) {
@@ -94,7 +110,7 @@ export async function createShare(fd: FormData) {
   const raw = await createToken({ purpose: "packet_share", packetId, shareLinkId: share.id, days });
   await db.packet.update({ where: { id: packetId }, data: { status: "shared" } });
   await db.activity.create({ data: { packetId, message: `Share link created (${days} days)` } });
-  redirect(`/packets/${packetId}?share=${encodeURIComponent(appUrl(`/packet/${raw}`))}`);
+  redirect(`/packets/${packetId}?share=${encodeURIComponent(appUrl(`/packet/${raw}`))}&shareId=${share.id}`);
 }
 export async function revokeShare(fd: FormData) {
   const user = await requireUser();
@@ -116,6 +132,7 @@ export async function createEmployerRequest(fd: FormData) {
       candidateName: s(fd, "candidateName"), candidateEmail: s(fd, "candidateEmail").toLowerCase(),
       roleTitle: s(fd, "roleTitle"), requiredCount: s(fd, "requiredCount") || 2, deadline: s(fd, "deadline"), note: s(fd, "note") });
   if (!rateLimit(`employer:${data.employerEmail}`, 10, 3600000)) redirect("/employer/new?error=rate");
+  if (data.deadline && !deadlineValid(new Date(data.deadline))) redirect("/employer/new?error=deadline90");
   const customQuestions = [s(fd, "customQ1"), s(fd, "customQ2"), s(fd, "customQ3")].map((q) => q.trim().slice(0, 200)).filter(Boolean);
   const reqRow = await db.employerRequest.create({ data: { kind, ...data,
     note: JSON.stringify({ note: data.note ?? "", customQuestions }),
@@ -176,7 +193,7 @@ export async function reuseReferee(fd: FormData) {
     relationship: source.relationship, slot: s(fd, "slot") === "backup" ? "backup" : "primary",
     status: "invited", inviteSentAt: new Date() } });
   const raw = await createToken({ purpose: "referee_invite", refereeId: referee.id,
-    packetId, days: 21, email: referee.email });
+    packetId, days: inviteDays(packet.deadline), email: referee.email });
   const t = templates.refereeInvite({ candidate: user.name ?? user.email, employer: packet.employerName,
     role: packet.roleTitle, link: appUrl(`/r/${raw}`) });
   await sendEmail({ to: referee.email,
@@ -186,4 +203,21 @@ export async function reuseReferee(fd: FormData) {
   await db.activity.create({ data: { packetId,
     message: `${source.name} reused from bench — consent re-confirmation emailed${stale ? " (stale, refresh requested)" : ""}` } });
   revalidatePath(`/packets/${packetId}`);
+}
+
+// Try again after auto-archive: fresh invite cycle, fresh consent + nudge
+// count, history (activity/email events) retained.
+export async function retryReferee(fd: FormData) {
+  const user = await requireUser();
+  const referee = await db.referee.findFirst({ where: { id: s(fd, "refereeId"),
+    packet: { ownerId: user.id } }, include: { packet: true } });
+  if (!referee || referee.status !== "archived") return;
+  await db.referee.update({ where: { id: referee.id }, data: { status: "invited",
+    slot: referee.slot === "archived" ? "primary" : referee.slot,
+    inviteSentAt: new Date(), openedAt: null, lastNudgeAt: null, nudgeCount: 0,
+    declineReason: null } });
+  await db.activity.create({ data: { packetId: referee.packetId,
+    message: `Fresh invite cycle started for ${referee.name} (try again)` } });
+  await inviteReferee(referee.packetId, referee.id);
+  revalidatePath(`/packets/${referee.packetId}`);
 }

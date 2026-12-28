@@ -9,7 +9,7 @@ import { parseAnswers } from "@/lib/packet-detail";
 import { latestConsents, consentState, fmtWhen, fmtDay, REFEREE_CONSENT_LABEL,
   type ConsentRow, type BookingRow } from "@/lib/completion";
 
-type Data = { candidate: string; employer: string; role: string; kind: string; editExpiresAt: string; editLocked?: string | null; version?: number;
+type Data = { auth?: { signedIn: boolean; email: string | null; matches: boolean; authorEmail: string }; candidate: string; employer: string; role: string; kind: string; editExpiresAt: string; editLocked?: string | null; version?: number;
   referee: { name: string; email: string; title?: string; company?: string; status: string };
   response: Record<string, unknown> | null; bookings?: BookingRow[]; consents?: ConsentRow[] };
 
@@ -74,7 +74,7 @@ export default function RefereeEditPage() {
   const rows = parseAnswers(String(resp.style ?? "quick"), String(resp.answers ?? ""));
   const consentRows = latestConsents(data.consents);
   return (<Shell><div className="mx-auto mt-6 max-w-3xl">
-    <p className="pill">Your receipt · secure link, no account</p>
+    <p className="pill">Your receipt · anyone with this link can view; sign in as the author to make changes</p>
     <h1 className="mt-3 break-words text-[1.75rem] font-bold leading-tight sm:text-3xl">Your reference for {data.candidate}</h1>
     <p className="mt-2 text-muted">{data.role} at {data.employer}
       {resp.submittedAt ? <> · submitted {fmtWhen(String(resp.submittedAt), String(resp.timezone ?? ""))}</> : null}
@@ -82,6 +82,13 @@ export default function RefereeEditPage() {
         ? <> · last updated {fmtWhen(String(resp.updatedAt), String(resp.timezone ?? ""))}</> : null}
       {" "}· edit link expires {fmtDay(data.editExpiresAt)}.</p>
     {msg && <p role="alert" className="card mt-4 !bg-red-50 text-red-700">{msg}</p>}
+    {data.auth && !data.auth.matches && <section className="card mt-4">
+      <h2 className="font-bold">Sign in to make changes</h2>
+      <p className="mt-1 text-sm text-muted">Anyone with this link can view the receipt. Editing, withdrawing consent,
+      deleting, or turning off the link requires signing in as the author ({data.auth.authorEmail}).
+      {data.auth.signedIn ? ` You're signed in as ${data.auth.email} — switch accounts to continue.` : ""}</p>
+      <a className="btn mt-3 inline-flex" href={`/login?next=${encodeURIComponent(`/r/edit/${token}`)}`}>
+        {data.auth.signedIn ? "Switch account" : "Sign in as the author"}</a></section>}
     {data.editLocked && <section className="card mt-4"><h2 className="font-bold">🔒 Edits locked{data.version ? ` · version ${data.version}` : ""}</h2>
       <p className="mt-1 text-sm text-muted">{data.editLocked}</p>
       <button type="button" className="btn-secondary mt-3" onClick={async () => {
