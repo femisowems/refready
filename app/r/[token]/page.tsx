@@ -147,7 +147,7 @@ export default function RefereePage() {
       </section>
 
       {completed && <section className="card mt-5 text-center"><h2 className="text-base font-bold">Your receipt &amp; edit link</h2>
-        <p className="mx-auto mt-1 max-w-xl text-sm text-muted">We emailed your receipt with a secure link to view exactly what you said or make changes — no account or password. The link expires in 30 days; keep it private.</p>
+        <p className="mx-auto mt-1 max-w-xl text-sm text-muted">We emailed your receipt with a secure link to view exactly what you said. The link expires in 30 days; keep it private. To make changes, sign in with your email first.</p>
         {editLink
           ? <p className="mt-3"><a className="btn" href={editLink}>View what you said / make changes</a></p>
           : <p className="mt-3"><button type="button" className="btn-secondary" onClick={async () => {

@@ -10,7 +10,7 @@ export async function GET() {
   // Reference content is redacted unless the author opted public;
   // private feedback only in the self-request flow they knew about.
   const safePackets = packets.map((p) => ({ ...p,
-    referees: p.referees.map((r) => ({ ...r,
+    referees: p.referees.map((r) => ({ ...r, declineReason: null,
       response: redactResponseForCandidate(r.response, r.consents, p.kind) })) }));
   const payload = { exportedAt: new Date().toISOString(),
     note: "Reference answers/statements are included only where the author opted to make them public.",

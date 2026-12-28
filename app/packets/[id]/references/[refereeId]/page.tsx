@@ -67,7 +67,7 @@ export default async function ReferencePage({ params }: { params: Promise<{ id: 
           <Row k="Last updated" v={fmtDateTime(r.updatedAt)} />
           {strengths.length > 0 && <p className="mt-2 flex flex-wrap gap-1.5">{strengths.map((s) => <span key={s} className="pill">{s}</span>)}</p>}
           {r.personalNote && <p className="mt-3 break-words rounded-xl bg-tint p-3 text-sm dark:bg-[#12333F]"><span className="font-semibold">Your invite note: </span>{r.personalNote}</p>}
-          {r.declineReason && <p className="mt-2 break-words text-sm text-muted">Decline reason: {r.declineReason}</p>}
+          {r.status === "declined" && <p className="mt-2 text-sm text-muted">Declined — their reason stays private.</p>}
         </Section>
 
         <Section title="Contact — as added vs confirmed by them">
