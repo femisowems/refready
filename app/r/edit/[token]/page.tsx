@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import AvailabilitySelect from "@/components/AvailabilitySelect";
 import { Shell } from "@/components/ui";
 import { QUICK_QUESTIONS, WRITTEN_QUESTIONS } from "@/lib/questions";
 import { parseAnswers } from "@/lib/packet-detail";
@@ -102,11 +103,12 @@ export default function RefereeEditPage() {
       <section className="card space-y-4"><h2 className="text-lg font-bold">Make changes</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           {[["confirmedName","Full name"],["confirmedTitle","Current title"],["confirmedCompany","Company"],
-            ["confirmedEmail","Best email"],["confirmedPhone","Best phone"],["availability","Availability (days/times)"]].map(([k, label]) => (
+            ["confirmedEmail","Best email"],["confirmedPhone","Best phone"]].map(([k, label]) => (
             <div key={k}><label className="label" htmlFor={k}>{label}</label>
             <input id={k} className="input" value={fields[k] ?? ""} required={k === "confirmedName" || k === "confirmedEmail"}
               onChange={(e) => setFields({ ...fields, [k]: e.target.value })} /></div>))}
         </div>
+        <AvailabilitySelect value={fields.availability ?? ""} onChange={(v) => setFields({ ...fields, availability: v })} />
         <div><label className="label" htmlFor="preferredContact">Preferred contact</label>
         <select id="preferredContact" className="input" value={fields.preferredContact || "phone"}
           onChange={(e) => setFields({ ...fields, preferredContact: e.target.value })}>

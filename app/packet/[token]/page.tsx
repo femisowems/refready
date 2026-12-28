@@ -3,6 +3,8 @@ import { findToken } from "@/lib/tokens";
 import { Shell, Avatar } from "@/components/ui";
 import { CALL_GUIDE } from "@/lib/questions";
 import { consentIsActive, isPersonalEmail, privateFeedbackVisible } from "@/lib/domain";
+import { parseAnswers, fmtDateTime } from "@/lib/packet-detail";
+import { canEmployerReadResponse } from "@/lib/privacy";
 export const dynamic = "force-dynamic";
 export default async function PacketView({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -49,6 +51,18 @@ export default async function PacketView({ params }: { params: Promise<{ token: 
         {resp?.wouldWorkAgain && <p className="mt-3 text-sm"><strong>Would work with them again:</strong> {resp.wouldWorkAgain}</p>}
         {resp?.shareStatement && resp.writtenStatement && <blockquote className="mt-3 rounded-xl bg-tint p-4 dark:bg-[#12333F]">“{resp.writtenStatement}”</blockquote>}
         {resp && privateFeedbackVisible(resp) && resp.privateFeedback && <blockquote className="mt-3 rounded-xl bg-tint p-4 dark:bg-[#12333F]">{resp.privateFeedback}</blockquote>}
+        {resp?.submittedAt && (canEmployerReadResponse(r.consents) ? (
+          <section className="mt-5 border-t border-tint pt-4 dark:border-[#12333F]" aria-label={`Full response from ${r.name}`}>
+            <h3 className="font-bold">Full response from {resp.confirmedName ?? r.name}</h3>
+            <p className="mt-1 text-sm text-muted">{resp.style === "written" ? "Short & written" : "Quick taps"} · submitted {fmtDateTime(resp.submittedAt)}
+              {resp.updatedAt && +resp.updatedAt > +resp.submittedAt + 60000 ? ` · updated ${fmtDateTime(resp.updatedAt)}` : ""}
+              {resp.signatureName ? ` · signed ${resp.signatureName}` : ""}</p>
+            <dl className="mt-3 space-y-3">{parseAnswers(resp.style, resp.answers).map((a, i) => (
+              <div key={i}><dt className="text-sm font-semibold">{a.question}</dt>
+              <dd className="break-words text-sm text-muted">{a.answer}</dd></div>))}</dl>
+            {resp.writtenStatement && !resp.shareStatement && <p className="mt-3 text-sm text-muted">Written statement withheld by the author.</p>}
+          </section>) : (
+          <p className="mt-4 text-sm text-muted">Full response withheld — consent to share it with {packet.employerName} is not active.</p>))}
       </article>); })}</div>
     <details className="card mt-6"><summary className="cursor-pointer font-bold">Suggested call guide</summary>
       <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted">{CALL_GUIDE.map((q) => <li key={q}>{q}</li>)}</ol>

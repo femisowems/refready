@@ -5,6 +5,8 @@ import { Shell } from "@/components/ui";
 import { QUICK_QUESTIONS, WRITTEN_QUESTIONS } from "@/lib/questions";
 import RefereeChoices from "@/components/RefereeChoices";
 import Link from "next/link";
+import AvailabilitySelect from "@/components/AvailabilitySelect";
+import { DECLINE_REASONS } from "@/lib/form-options";
 import { latestConsents, consentState, countAnswers, upcomingBookings, fmtWhen, fmtDay,
   REFEREE_CONSENT_LABEL, type ConsentRow, type BookingRow } from "@/lib/completion";
 
@@ -32,6 +34,8 @@ export default function RefereePage() {
   const [msg, setMsg] = useState("");
   const [editLink, setEditLink] = useState("");
   const [receiptMsg, setReceiptMsg] = useState("");
+  const [showDecline, setShowDecline] = useState(false);
+  const [declineReason, setDeclineReason] = useState("");
   const tz = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, []);
 
   async function refresh(): Promise<Data | null> {
@@ -170,7 +174,26 @@ export default function RefereePage() {
         if (key === "solo") setState("form");
         else { setBookingKind(key === "together" ? "fill_together" : "employer_call"); setState("book"); }
       }} />
-      <button className="btn-secondary mt-5 w-full sm:w-auto" onClick={async () => { if (await post({ action: "decline" })) setState("declined"); }}>I can&apos;t do this</button>
+      {!showDecline
+        ? <button className="btn-secondary mt-5 w-full sm:w-auto" onClick={() => setShowDecline(true)}>I can&apos;t do this</button>
+        : <section className="card mt-5 space-y-3" aria-label="Decline this reference">
+            <h2 className="text-lg font-bold">No problem — want to say why? <span className="text-sm font-medium text-muted">(optional)</span></h2>
+            <p className="text-sm text-muted">A short reason helps {data.candidate} activate a backup in time. Tap one, or write your own below.</p>
+            <div className="flex flex-wrap gap-2">{DECLINE_REASONS.map((r) => (
+              <button key={r} type="button" aria-pressed={declineReason === r}
+                onClick={() => setDeclineReason(declineReason === r ? "" : r)}
+                className={`rounded-full px-4 py-2 text-sm font-semibold min-h-[44px] ${declineReason === r ? "bg-teal text-white" : "bg-tint text-teal-deep dark:bg-[#12333F] dark:text-white"}`}>{r}</button>))}</div>
+            <div><label className="label" htmlFor="declineReason">Anything else? (optional)</label>
+            <textarea id="declineReason" rows={3} className="input" value={declineReason}
+              placeholder="A sentence is plenty — or leave this blank."
+              onChange={(e) => setDeclineReason(e.target.value)} /></div>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <button className="btn w-full sm:w-auto" onClick={async () => {
+                if (await post({ action: "decline", declineReason: declineReason.trim() || undefined })) setState("declined");
+              }}>Send decline</button>
+              <button className="btn-secondary w-full sm:w-auto" onClick={() => setShowDecline(false)}>Back</button>
+            </div>
+          </section>}
     </div>)}
 
     {state === "book" && (<div className="card mt-6 space-y-4">
@@ -190,11 +213,12 @@ export default function RefereePage() {
         if (d) { if (d.editLink) setEditLink(d.editLink); await refresh(); setState("done"); } }}>
       <section className="card space-y-4"><h2 className="text-xl font-bold">Your details, exactly as {data.employer} should list them</h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          {[["confirmedName","Full name"],["confirmedTitle","Current title"],["confirmedCompany","Company"],["confirmedEmail","Best email"],["confirmedPhone","Best phone"],["availability","Availability (days/times)"]].map(([k, label]) => (
+          {[["confirmedName","Full name"],["confirmedTitle","Current title"],["confirmedCompany","Company"],["confirmedEmail","Best email"],["confirmedPhone","Best phone"]].map(([k, label]) => (
             <div key={k}><label className="label" htmlFor={k}>{label}</label>
             <input id={k} className="input" value={fields[k] ?? ""} required={k === "confirmedName" || k === "confirmedEmail"}
               onChange={(e) => { const f = { ...fields, [k]: e.target.value }; setFields(f); }} onBlur={() => autosave()} /></div>))}
         </div>
+        <AvailabilitySelect value={fields.availability ?? ""} onChange={(v) => setFields({ ...fields, availability: v })} onBlur={() => autosave()} />
         <div><label className="label" htmlFor="preferredContact">Preferred contact</label>
         <select id="preferredContact" className="input" value={fields.preferredContact ?? "phone"}
           onChange={(e) => setFields({ ...fields, preferredContact: e.target.value })}>
