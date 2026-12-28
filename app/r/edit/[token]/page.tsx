@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import InfoTip from "@/components/InfoTip";
 import AvailabilitySelect from "@/components/AvailabilitySelect";
 import { Shell } from "@/components/ui";
 import { QUICK_QUESTIONS, WRITTEN_QUESTIONS } from "@/lib/questions";
@@ -95,7 +96,7 @@ export default function RefereeEditPage() {
         if (await post({ action: "request_unlock" })) setMsg("Unlock requested — the candidate was notified (no content shared).");
       }}>Request unlock</button></section>}
 
-    <section className="card mt-6"><h2 className="text-lg font-bold">What you said</h2>
+    <section className="card mt-6"><h2 className="text-lg font-bold">What you said <InfoTip label="About your receipt" text="Exactly what you submitted. Anyone with this link can view it; sign in as the author to change anything." /></h2>
       {rows.length ? <dl className="mt-3 space-y-3">{rows.map((r) => (
         <div key={r.question}><dt className="text-sm text-muted">{r.question}</dt>
         <dd className="break-words font-medium">{r.answer}</dd></div>))}</dl>
@@ -114,7 +115,7 @@ export default function RefereeEditPage() {
         const d = await post({ action: "update", style, answers, ...fields, timezone: tz,
           shareStatement, sharePrivateFeedback: sharePrivate, consents });
         if (d) { setNewLink(d.editLink ?? ""); setState("saved"); } }}>
-      <section className="card space-y-4"><h2 className="text-lg font-bold">Make changes</h2>
+      <section className="card space-y-4"><h2 className="text-lg font-bold">Make changes <InfoTip label="About editing" text="Edits lock 14 days after submitting or once the employer viewed the packet. Every version is logged." /></h2>
         <div className="grid gap-4 sm:grid-cols-2">
           {[["confirmedName","Full name"],["confirmedTitle","Current title"],["confirmedCompany","Company"],
             ["confirmedEmail","Best email"],["confirmedPhone","Best phone"]].map(([k, label]) => (
@@ -167,7 +168,7 @@ export default function RefereeEditPage() {
         <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={sharePrivate} onChange={(e) => setSharePrivate(e.target.checked)} /> Also allow this feedback in the employer packet</label></div>)}
       </section>
 
-      <section className="card space-y-3"><h2 className="text-lg font-bold">Re-confirm consent</h2>
+      <section className="card space-y-3"><h2 className="text-lg font-bold">Re-confirm consent <InfoTip label="About consent" text="Saving re-confirms exactly what may be shared, with whom, and whether the candidate may read it (public option, off by default)." /></h2>
         {([["be_reference", `I agree to be a professional reference for ${data.candidate} for ${data.role} at ${data.employer}.`],
            ["share_contact", `${data.candidate} may share my name, title, company, email, and phone with ${data.employer} through an expiring RefReady packet.`],
            ["employer_contact", `${data.employer} may contact me for a short reference call (10–15 minutes).`],
@@ -183,7 +184,7 @@ export default function RefereeEditPage() {
       </section>
     </form>
 
-    <section className="card mt-6"><h2 className="text-lg font-bold">Link &amp; consent controls</h2>
+    <section className="card mt-6"><h2 className="text-lg font-bold">Link &amp; consent controls <InfoTip label="About link controls" text="Turn off this edit link, withdraw consent, or delete your submission entirely. Sign-in as the author is required." /></h2>
       <p className="mt-1 text-sm text-muted">Anyone with this link can edit your submission — keep it private.</p>
       {confirm === "" && <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <button type="button" className="btn-secondary" onClick={() => setConfirm("revoke")}>Turn off this edit link</button>

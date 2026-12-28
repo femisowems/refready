@@ -26,9 +26,15 @@ export function relativeTime(date: Date | null | undefined, now = new Date()): s
   if (days < 30) return `${days}d ago`;
   return date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
-export function fmtDateTime(date: Date | null | undefined): string {
+export function fmtDateTime(date: Date | null | undefined, timeZone = "America/Toronto"): string {
   if (!date) return "—";
-  return date.toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+  try {
+    return date.toLocaleString("en-CA", { month: "short", day: "numeric", year: "numeric",
+      hour: "numeric", minute: "2-digit", timeZone, timeZoneName: "short" });
+  } catch {
+    return date.toLocaleString("en-CA", { month: "short", day: "numeric", year: "numeric",
+      hour: "numeric", minute: "2-digit", timeZone: "America/Toronto", timeZoneName: "short" });
+  }
 }
 export const KIND_LABEL: Record<string, string> = {
   candidate: "Candidate packet", self_request: "Self-request",
