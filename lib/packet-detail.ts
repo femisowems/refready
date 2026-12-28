@@ -38,6 +38,7 @@ export const CONSENT_LABEL: Record<string, string> = {
   be_reference: "Be a reference", share_contact: "Share contact details",
   employer_contact: "Employer may contact them", keep_on_bench: "Keep on bench for later",
   share_private_feedback: "Share private feedback",
+  public_to_candidate: "Public — candidate may read this",
 };
 export function shareStatus(x: { revokedAt: Date | null; expiresAt: Date }, now = new Date()): "Active" | "Expired" | "Revoked" {
   if (x.revokedAt) return "Revoked";

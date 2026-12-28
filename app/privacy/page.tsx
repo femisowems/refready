@@ -7,7 +7,7 @@ export default function Privacy() {
     <h2 className="text-xl font-bold">What we collect</h2>
     <p>Your email and name (from a magic link or Google sign-in — Google shares only your name, email, and profile basics you approve), the reference packets you create, contact details for your references that you enter, their responses given with their consent, and basic activity needed to show packet status.</p>
     <h2 className="text-xl font-bold">How it is used</h2>
-    <p>Only to run RefReady: sign you in, send invites and reminders, and share a packet with an employer when you choose to. Consent is scoped per employer and role, share links expire and can be revoked, and private feedback from a reference is never shared unless they opt in. We do not sell personal data and RefReady is not a background check.</p>
+    <p>Only to run RefReady: sign you in, send invites and reminders, and share a packet with an employer when you choose to. Consent is scoped per employer and role, share links expire and can be revoked, and a reference’s answers are never shown to the person they are about unless the author opts to make them public, and private feedback is never shared with employers unless they opt in. We do not sell personal data and RefReady is not a background check.</p>
     <h2 className="text-xl font-bold">Your control</h2>
     <p>You can export or delete your data from Settings at any time. Your references can decline, and consent can be withdrawn.</p>
     <h2 className="text-xl font-bold">Contact</h2>

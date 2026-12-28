@@ -6,6 +6,7 @@ import { Shell, AppNav, StatusPill, Avatar } from "@/components/ui";
 import { deriveQuiet, isPersonalEmail, consentIsActive } from "@/lib/domain";
 import { fmtDateTime, relativeTime, CONSENT_LABEL, parseAnswers, parseStrengths, referenceTimeline } from "@/lib/packet-detail";
 import { nudgeReferee, activateBackup, archiveReferee } from "@/app/actions";
+import { isPublicToCandidate, canCandidateReadPrivateFeedback } from "@/lib/privacy";
 export const dynamic = "force-dynamic";
 
 function Row({ k, v }: { k: string; v: React.ReactNode }) {
@@ -30,7 +31,8 @@ export default async function ReferencePage({ params }: { params: Promise<{ id: 
   const now = new Date();
   const status = deriveQuiet(r.status, r.openedAt ?? r.inviteSentAt, now);
   const resp = r.response;
-  const answers = resp ? parseAnswers(resp.style, resp.answers) : [];
+  const isPublic = isPublicToCandidate(r.consents, now);
+  const answers = resp && isPublic ? parseAnswers(resp.style, resp.answers) : [];
   const strengths = parseStrengths(r.strengths);
   const timeline = referenceTimeline(r);
   const confirmed: [string, string | null, string | null][] = resp ? [
@@ -103,20 +105,24 @@ export default async function ReferencePage({ params }: { params: Promise<{ id: 
 
       <div className="min-w-0 space-y-5">
         <Section title="Response">
-          {!resp || !resp.submittedAt ? <p className="text-sm text-muted">No response submitted yet{resp ? " — a draft may be in progress" : ""}. Answers, statement and signature will appear here.</p> : (<>
+          {!resp || !resp.submittedAt ? <p className="text-sm text-muted">No response submitted yet{resp ? " — a draft may be in progress" : ""}. You&apos;ll see status here; their answers stay private unless they opt to make them public.</p> : (<>
             <Row k="Style" v={resp.style === "written" ? "Short & written" : "Quick taps"} />
             <Row k="Submitted" v={`${fmtDateTime(resp.submittedAt)} (${relativeTime(resp.submittedAt, now)})`} />
+            <Row k="Last updated" v={fmtDateTime(resp.updatedAt)} />
+            {isPublic ? <>
             <Row k="Would work again" v={dash(resp.wouldWorkAgain)} />
             <Row k="Signed" v={dash(resp.signatureName)} />
+            <p className="mt-1 text-xs text-muted">🌐 They opted to make this public — you may read it.</p></>
+            : <p className="mt-2 rounded-xl bg-tint p-3 text-sm dark:bg-[#12333F]">🔒 Received — content is private. Their answers, statement and would-work-again go only to the employer packet and their own receipt, unless they tick “Public feedback/reference”.</p>}
             {answers.length > 0 && <dl className="mt-3 space-y-3">{answers.map((a, i) => (
               <div key={i}><dt className="text-sm font-semibold">{a.question}</dt>
                 <dd className="break-words text-sm text-muted">{a.answer}</dd></div>))}</dl>}
-            {resp.writtenStatement && <div className="mt-4"><p className="text-sm font-semibold">Written statement</p>
+            {isPublic && resp.writtenStatement && <div className="mt-4"><p className="text-sm font-semibold">Written statement</p>
               <p className="mt-1 break-words rounded-xl bg-tint p-3 text-sm dark:bg-[#12333F]">{resp.writtenStatement}</p>
               <p className="mt-1 text-xs text-muted">{resp.shareStatement ? "They agreed this can be shared in the packet." : "Not approved for sharing — kept out of the employer packet."}</p></div>}
           </>)}
-          {resp?.privateFeedback && <div className="mt-4 rounded-xl border-2 border-dashed border-teal p-3">
-            <p className="text-sm font-bold">🔒 Private feedback — only you see this</p>
+          {resp?.privateFeedback && canCandidateReadPrivateFeedback(packet.kind) && <div className="mt-4 rounded-xl border-2 border-dashed border-teal p-3">
+            <p className="text-sm font-bold">🔒 Private feedback you requested — they knew you would read this</p>
             <p className="mt-1 break-words text-sm">{resp.privateFeedback}</p>
             <p className="mt-1 text-xs text-muted">{resp.sharePrivateFeedback ? "They explicitly opted in to sharing this." : "Never shown to employers unless they opt in."}</p></div>}
         </Section>

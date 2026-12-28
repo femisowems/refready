@@ -11,7 +11,7 @@ const FAQS: [string, string][] = [
   ["What does it cost?",
    "Free while in beta — no card required. If pricing comes later, your references and employers will still never pay to open a shared packet."],
   ["Who sees what?",
-   "You see live status. The employer sees only what each reference consented to share, through an expiring, revocable link. Private feedback to you never enters a packet unless they explicitly opt in."],
+   "You see live status, not their answers — a reference is private from the person it is about unless the author ticks “Public feedback/reference”. The employer sees only what each reference consented to share, through an expiring, revocable link. Private feedback you explicitly requested in a self-request is the one exception, and the author is told you will read it."],
   ["Can I reuse my packet for another employer?",
    "Yes — your bench carries over, but consent is re-confirmed per employer and role before anything is shared again. Reuse never silently re-shares."],
   ["What if a reference goes quiet?",
