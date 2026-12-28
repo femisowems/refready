@@ -6,16 +6,22 @@ import InfoTip from "@/components/InfoTip";
 import { Shell, AppNav } from "@/components/ui";
 import { readyCount } from "@/lib/domain";
 import { revokeShare, archiveShare } from "@/app/actions";
-import { archivedShareIds } from "@/lib/share-archive";
+import { archivedIdsFromEvents, legacyArchivedShareIds } from "@/lib/share-archive";
 export const dynamic = "force-dynamic";
 
 export default async function SharePage() {
   const user = await currentUser(); if (!user) redirect("/login");
   const packets = await db.packet.findMany({ where: { ownerId: user.id }, orderBy: { updatedAt: "desc" },
     include: { referees: true, shareLinks: { orderBy: { createdAt: "desc" } } } });
+  const archiveEvents = await db.emailEvent.findMany({
+    where: { template: { in: ["share_archived", "share_restored"] } },
+    select: { template: true, detail: true, createdAt: true } });
+  const archivedIds = archivedIdsFromEvents(archiveEvents);
   const allLinks = packets.flatMap((p) => p.shareLinks.map((x) => ({ x, p })));
-  const links = allLinks.filter(({ x, p }) => !archivedShareIds(p.note).includes(x.id));
-  const archivedLinks = allLinks.filter(({ x, p }) => archivedShareIds(p.note).includes(x.id));
+  const isArchived = (x: { id: string }, p: { note: string | null }) =>
+    archivedIds.includes(x.id) || legacyArchivedShareIds(p.note).includes(x.id);
+  const links = allLinks.filter(({ x, p }) => !isArchived(x, p));
+  const archivedLinks = allLinks.filter(({ x, p }) => isArchived(x, p));
   const now = new Date();
   const statusOf = (x: (typeof links)[number]["x"]) => x.revokedAt ? "Revoked" : x.expiresAt <= now ? "Expired" : "Active";
   return (<Shell nav={<AppNav />}>
