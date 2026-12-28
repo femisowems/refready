@@ -154,7 +154,7 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
               <Link className="btn-secondary !py-2" href={`/packets/${packet.id}/references/${r.id}`}>View details</Link>
               {r.status === "archived" && <form action={retryReferee}><input type="hidden" name="refereeId" value={r.id} />
                 <button className="btn-secondary !py-2" type="submit">Try again — fresh invite</button></form>}
-              {r.status !== "completed" && r.status !== "declined" && r.status !== "archived" && <NudgeButton refereeId={r.id} lastNudgeAt={r.lastNudgeAt?.toISOString() ?? null} nudgeCount={r.nudgeCount} />}
+              {r.status !== "completed" && r.status !== "declined" && r.status !== "archived" && <NudgeButton refereeId={r.id} lastNudgeAt={r.lastNudgeAt?.toISOString() ?? null} nudgeCount={r.nudgeCount} backupRefereeId={backups[0]?.id ?? null} />}
               {r.slot === "backup" && <form action={activateBackup}><input type="hidden" name="refereeId" value={r.id} /><button className="btn !py-2" type="submit">Activate as primary</button></form>}
               <form action={archiveReferee}><input type="hidden" name="refereeId" value={r.id} /><button className="btn-secondary !py-2" type="submit">{r.slot === "archived" ? "Restore to bench" : "Archive"}</button></form>
             </div>
