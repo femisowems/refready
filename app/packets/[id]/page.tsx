@@ -152,7 +152,7 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
                   {r.response?.availability && <Row k="Availability" v={r.response.availability} />}
                 </div>
                 {strengths.length > 0 && <p className="mt-2 flex flex-wrap gap-1.5">{strengths.map((s) => <span key={s} className="pill">{s}</span>)}</p>}
-                {r.declineReason && <p className="mt-1 text-sm text-muted">Declined: {r.declineReason}</p>}
+                {r.status === "declined" && <p className="mt-1 text-sm text-muted">Declined — reason stays private. Activate your backup.</p>}
                 {upcoming.map((b) => <p key={b.id} className="mt-1 text-sm text-muted">📅 {b.kind === "fill_together" ? "Fill-together call" : "Employer call"}: {fmtDateTime(b.startsAt)} ({b.timezone}, {b.durationMin} min)</p>)}
                 {packet.kind === "self_request" && r.response?.privateFeedback && <details className="mt-2 rounded-xl bg-tint p-3 text-sm dark:bg-[#12333F]"><summary className="cursor-pointer font-semibold">Private feedback you requested (they knew you would read this)</summary><p className="mt-1 break-words">{r.response.privateFeedback}</p></details>}
               </div></div>

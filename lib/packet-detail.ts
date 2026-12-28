@@ -126,6 +126,6 @@ export function referenceTimeline(r: {
   for (const e of r.emailEvents) if (e.status !== "sent")
     ev.push({ at: e.createdAt, label: `Email ${e.status} (${e.template})`, detail: e.detail ?? undefined });
   if (r.response?.submittedAt) ev.push({ at: r.response.submittedAt, label: "Response submitted" });
-  if (r.status === "declined") ev.push({ at: r.lastNudgeAt ?? r.openedAt ?? r.createdAt, label: "Declined", detail: r.declineReason ?? undefined });
+  if (r.status === "declined") ev.push({ at: r.lastNudgeAt ?? r.openedAt ?? r.createdAt, label: "Declined" });
   return ev.sort((a, b) => a.at.getTime() - b.at.getTime());
 }
