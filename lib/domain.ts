@@ -8,7 +8,7 @@ export type RefereeStatus = (typeof REFEREE_STATUSES)[number];
 
 export const STATUS_LABEL: Record<string, string> = {
   invited: "Invited", opened: "Opened", quiet: "Quiet", bounced: "Email bounced",
-  declined: "Declined", consented: "Consented", completed: "Completed", withdrawn: "Withdrawn",
+  declined: "Declined", consented: "Consented", completed: "Completed", withdrawn: "Withdrawn", archived: "Archived (no response in 14 days)",
 };
 
 export interface RefereeLike {
