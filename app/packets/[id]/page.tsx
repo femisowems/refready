@@ -1,42 +1,104 @@
+import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Shell, AppNav, StatusPill, Avatar } from "@/components/ui";
 import { readyCount, readinessChecklist, deriveQuiet, isPersonalEmail } from "@/lib/domain";
+import { readinessPercent, deadlineLabel, relativeTime, fmtDateTime, KIND_LABEL, nextBestAction, shareStatus, parseStrengths } from "@/lib/packet-detail";
 import InfoTip from "@/components/InfoTip";
 import { addReferee, nudgeReferee, activateBackup, archiveReferee, createShare, revokeShare } from "@/app/actions";
 export const dynamic = "force-dynamic";
+
+function Stat({ label, value, detail }: { label: string; value: string; detail?: string }) {
+  return (<div className="min-w-0 rounded-xl bg-tint p-3 dark:bg-[#12333F]">
+    <p className="text-xs font-medium text-muted">{label}</p>
+    <p className="mt-0.5 break-words font-head text-lg font-bold">{value}</p>
+    {detail && <p className="break-words text-xs text-muted">{detail}</p>}</div>);
+}
+function Row({ k, v }: { k: string; v: React.ReactNode }) {
+  return (<div className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 py-1 text-sm">
+    <span className="text-muted">{k}</span><span className="min-w-0 break-words text-right font-medium">{v}</span></div>);
+}
+
 export default async function PacketPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ share?: string }> }) {
   const user = await currentUser(); if (!user) redirect("/login");
   const { id } = await params; const { share } = await searchParams;
   const packet = await db.packet.findFirst({ where: { id, ownerId: user.id },
-    include: { referees: { include: { response: true, bookings: true }, orderBy: { createdAt: "asc" } },
-      shareLinks: { orderBy: { createdAt: "desc" } }, activities: { orderBy: { createdAt: "desc" }, take: 12 } } });
+    include: { referees: { include: { response: true, bookings: true, consents: true, emailEvents: true }, orderBy: { createdAt: "asc" } },
+      shareLinks: { orderBy: { createdAt: "desc" } }, activities: { orderBy: { createdAt: "desc" }, take: 30 },
+      employerRequest: true } });
   if (!packet) notFound();
+  const now = new Date();
   const ready = readyCount(packet.referees);
-  const activeShares = packet.shareLinks.filter((x) => !x.revokedAt && x.expiresAt > new Date());
+  const pct = readinessPercent(ready, packet.requiredCount);
+  const activeShares = packet.shareLinks.filter((x) => shareStatus(x, now) === "Active");
   const checklist = readinessChecklist(packet.referees, packet.requiredCount, activeShares.length > 0);
+  const backups = packet.referees.filter((r) => r.slot === "backup");
+  const consented = packet.referees.filter((r) => ["consented", "completed"].includes(r.status)).length;
+  const calls = packet.referees.flatMap((r) => r.bookings).filter((b) => b.status === "booked");
+  const totalViews = packet.shareLinks.reduce((n, x) => n + x.viewCount, 0);
+  const next = nextBestAction(packet.referees, packet.requiredCount, packet.deadline, activeShares.length > 0, now);
+  const er = packet.employerRequest;
   return (<Shell nav={<AppNav />}>
-    <p className="font-semibold text-teal">{packet.employerName} packet{packet.kind === "self_request" ? " · self-request" : ""}</p>
-    <h1 className="text-3xl font-bold">{ready} of {packet.requiredCount} ready</h1>
-    <p className="mt-1 text-muted">{packet.roleTitle}{packet.deadline ? ` · deadline ${packet.deadline.toLocaleDateString()}` : ""}</p>
-    <div className="mt-4 h-2.5 max-w-xl rounded-full bg-tint"><div className="h-2.5 rounded-full bg-teal" style={{ width: `${Math.min(100, (ready / packet.requiredCount) * 100)}%` }} /></div>
+    <p className="text-sm font-medium text-teal">{KIND_LABEL[packet.kind] ?? packet.kind} · {packet.employerName}</p>
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <h1 className="min-w-0 break-words text-3xl font-bold">{packet.roleTitle}</h1>
+      <p className="font-head text-2xl font-bold text-teal">{pct}% <span className="text-sm font-medium text-muted">ready</span></p>
+    </div>
+    <p className="mt-1 text-muted">{ready} of {packet.requiredCount} primaries completed · {deadlineLabel(packet.deadline, now)}</p>
+    <div className="mt-3 h-2.5 max-w-xl rounded-full bg-tint" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Packet readiness">
+      <div className="h-2.5 rounded-full bg-teal" style={{ width: `${pct}%` }} /></div>
+
+    <section className="card mt-5 border-l-4 border-teal" aria-label="Next best action">
+      <p className="text-xs font-semibold uppercase tracking-wide text-teal">Next best action</p>
+      <h2 className="mt-1 text-lg font-bold">{next.title}</h2>
+      <p className="mt-1 text-sm text-muted">{next.detail}</p>
+    </section>
+
+    <section className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-label="Packet summary">
+      <Stat label="Primaries ready" value={`${ready}/${packet.requiredCount}`} />
+      <Stat label="Backups" value={String(backups.length)} detail={backups.length ? backups.map((b) => b.status).join(", ") : "none yet"} />
+      <Stat label="Consented" value={String(consented)} detail={`of ${packet.referees.length} references`} />
+      <Stat label="Calls booked" value={String(calls.length)} detail={calls[0] ? fmtDateTime(calls[0].startsAt) : "none upcoming"} />
+      <Stat label="Active shares" value={String(activeShares.length)} detail={`${totalViews} total views`} />
+      <Stat label="Deadline" value={packet.deadline ? packet.deadline.toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "—"} detail={deadlineLabel(packet.deadline, now)} />
+    </section>
+
     {share && <p className="card mt-6 break-all" role="status"><strong>Share link (copy now — shown once):</strong><br /><a className="text-teal underline" href={share}>{share}</a></p>}
 
     <section className="mt-8 grid gap-5 lg:grid-cols-[1.6fr_1fr]">
-      <div className="space-y-4">
-        {packet.referees.map((r) => { const status = deriveQuiet(r.status, r.openedAt ?? r.inviteSentAt); return (
+      <div className="min-w-0 space-y-4">
+        <h2 className="text-xl font-bold">Your references <InfoTip /></h2>
+        {packet.referees.map((r) => { const status = deriveQuiet(r.status, r.openedAt ?? r.inviteSentAt, now);
+          const strengths = parseStrengths(r.strengths);
+          const upcoming = r.bookings.filter((b) => b.status === "booked");
+          const bounced = r.emailEvents.some((e) => e.status === "bounced");
+          return (
           <article key={r.id} className="card">
             <div className="flex flex-wrap items-start gap-3"><Avatar name={r.name} />
-              <div className="min-w-0 flex-1"><p className="font-bold">{r.name} <span className="text-sm font-medium capitalize text-muted">{r.slot}</span></p>
-              <p className="mt-1"><StatusPill status={status} /></p>
-              <p className="mt-1 text-sm text-muted">{[r.title, r.company].filter(Boolean).join(", ") || r.relationship || ""}</p>
-              <p className="break-all text-sm text-muted">{r.email}{isPersonalEmail(r.email) ? " · personal email (labelled honestly in packet)" : " · work email"}{r.response?.confirmedPhone || r.phone ? " · phone on file" : " · no phone yet"}</p>
-              {r.declineReason && <p className="text-sm text-muted">Declined: {r.declineReason}</p>}
-              {r.bookings.filter((b) => b.status === "booked").map((b) => <p key={b.id} className="text-sm text-muted">📅 {b.kind === "fill_together" ? "Fill-together call" : "Employer call"}: {b.startsAt.toLocaleString()} ({b.timezone})</p>)}
-              {r.response?.privateFeedback && <details className="mt-2 rounded-xl bg-tint p-3 text-sm dark:bg-[#12333F]"><summary className="cursor-pointer font-semibold">Private feedback (only you see this)</summary><p className="mt-1">{r.response.privateFeedback}</p></details>}
+              <div className="min-w-0 flex-1">
+                <p className="break-words font-bold"><Link className="inline-flex min-h-[44px] items-center text-teal-deep underline-offset-2 hover:underline dark:text-[#BFE6EF]" href={`/packets/${packet.id}/references/${r.id}`}>{r.name}</Link>
+                  <span className="ml-2 text-sm font-medium capitalize text-muted">{r.slot}</span></p>
+                <p className="mt-1 flex flex-wrap gap-2"><StatusPill status={status} />
+                  {bounced && <span className="pill">Email bounced</span>}
+                  {r.response?.submittedAt && <span className="pill">Submitted {relativeTime(r.response.submittedAt, now)}</span>}</p>
+                <p className="mt-1 break-words text-sm text-muted">{[r.title, r.company].filter(Boolean).join(", ") || r.relationship || "Relationship not added yet"}</p>
+                <p className="break-all text-sm text-muted">{r.email} · {isPersonalEmail(r.email) ? "personal email (labelled honestly)" : "work email"} · {r.response?.confirmedPhone || r.phone ? "phone on file" : "no phone yet"}</p>
+                <div className="mt-2 grid gap-x-6 sm:grid-cols-2">
+                  <Row k="Invited" v={r.inviteSentAt ? `${fmtDateTime(r.inviteSentAt)} (${relativeTime(r.inviteSentAt, now)})` : "not sent"} />
+                  <Row k="Opened" v={r.openedAt ? relativeTime(r.openedAt, now) : "not yet"} />
+                  <Row k="Nudges" v={r.nudgeCount ? `${r.nudgeCount} · last ${relativeTime(r.lastNudgeAt, now)}` : "none"} />
+                  <Row k="Consents" v={r.consents.filter((c) => c.granted && !c.revokedAt).length ? `${r.consents.filter((c) => c.granted && !c.revokedAt).length} active` : "none yet"} />
+                  {r.response?.preferredContact && <Row k="Prefers" v={`${r.response.preferredContact}${r.response.timezone ? ` · ${r.response.timezone}` : ""}`} />}
+                  {r.response?.availability && <Row k="Availability" v={r.response.availability} />}
+                </div>
+                {strengths.length > 0 && <p className="mt-2 flex flex-wrap gap-1.5">{strengths.map((s) => <span key={s} className="pill">{s}</span>)}</p>}
+                {r.declineReason && <p className="mt-1 text-sm text-muted">Declined: {r.declineReason}</p>}
+                {upcoming.map((b) => <p key={b.id} className="mt-1 text-sm text-muted">📅 {b.kind === "fill_together" ? "Fill-together call" : "Employer call"}: {fmtDateTime(b.startsAt)} ({b.timezone}, {b.durationMin} min)</p>)}
+                {r.response?.privateFeedback && <details className="mt-2 rounded-xl bg-tint p-3 text-sm dark:bg-[#12333F]"><summary className="cursor-pointer font-semibold">Private feedback (only you see this)</summary><p className="mt-1 break-words">{r.response.privateFeedback}</p></details>}
               </div></div>
             <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap [&_form]:w-full sm:[&_form]:w-auto [&_button]:w-full sm:[&_button]:w-auto">
+              <Link className="btn-secondary !py-2" href={`/packets/${packet.id}/references/${r.id}`}>View details</Link>
               {r.status !== "completed" && r.status !== "declined" && <form action={nudgeReferee}><input type="hidden" name="refereeId" value={r.id} /><button className="btn-secondary !py-2" type="submit">Send nudge</button></form>}
               {r.slot === "backup" && <form action={activateBackup}><input type="hidden" name="refereeId" value={r.id} /><button className="btn !py-2" type="submit">Activate as primary</button></form>}
               <form action={archiveReferee}><input type="hidden" name="refereeId" value={r.id} /><button className="btn-secondary !py-2" type="submit">{r.slot === "archived" ? "Restore to bench" : "Archive"}</button></form>
@@ -59,11 +121,32 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
           <div><label className="label" htmlFor="personalNote">Personal note (optional)</label>
           <textarea id="personalNote" name="personalNote" rows={3} className="input" placeholder={`Hi — I'm a finalist for ${packet.roleTitle} at ${packet.employerName}. Would you be willing to be a reference? About 5 minutes, no account, nothing shared without your permission.`} /></div>
           <button className="btn w-full sm:w-auto" type="submit">Add &amp; send invite</button>
-          <p className="text-sm text-muted">In dev (no Postmark token) the invite link is logged to the server console and recorded in email events.</p>
         </form>
       </div>
 
-      <aside className="space-y-5">
+      <aside className="min-w-0 space-y-5">
+        <section className="card"><h2 className="font-bold">Packet details</h2>
+          <div className="mt-2">
+            <Row k="Employer" v={packet.employerName} /><Row k="Role" v={packet.roleTitle} />
+            <Row k="Type" v={KIND_LABEL[packet.kind] ?? packet.kind} /><Row k="Status" v={packet.status} />
+            <Row k="Required" v={`${packet.requiredCount} primaries`} />
+            <Row k="Deadline" v={packet.deadline ? fmtDateTime(packet.deadline) : "not set"} />
+            <Row k="Created" v={fmtDateTime(packet.createdAt)} /><Row k="Updated" v={`${fmtDateTime(packet.updatedAt)} (${relativeTime(packet.updatedAt, now)})`} />
+          </div>
+          {packet.note && <p className="mt-3 break-words rounded-xl bg-tint p-3 text-sm dark:bg-[#12333F]"><span className="font-semibold">Your note: </span>{packet.note}</p>}
+        </section>
+
+        {er && (<section className="card"><h2 className="font-bold">Employer request</h2>
+          <div className="mt-2">
+            <Row k="From" v={`${er.employerName} · ${er.employerEmail}`} /><Row k="Candidate" v={`${er.candidateName} · ${er.candidateEmail}`} />
+            <Row k="Status" v={er.status.replaceAll("_", " ")} /><Row k="Required" v={String(er.requiredCount)} />
+            <Row k="Deadline" v={er.deadline ? fmtDateTime(er.deadline) : "not set"} />
+            <Row k="You consented" v={er.candidateConsentedAt ? fmtDateTime(er.candidateConsentedAt) : "not yet"} />
+            <Row k="Requested" v={fmtDateTime(er.createdAt)} />
+          </div>
+          {er.note && <p className="mt-3 break-words text-sm text-muted">{er.note}</p>}
+        </section>)}
+
         <section className="card"><h2 className="font-bold">Readiness checklist</h2>
           <ul className="mt-3 space-y-2 text-sm">{checklist.map((c) => (
             <li key={c.label} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
@@ -79,20 +162,32 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
           <select id="days" name="days" className="input" defaultValue="14"><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option></select></div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="showBackup" className="h-5 w-5" /> Show backup in packet</label>
           <button className="btn w-full" type="submit" disabled={ready === 0}>Create expiring share link</button>
-          {ready === 0 && <p className="text-sm text-muted">Available once at least one primary completes.</p>}
+          {ready === 0 && <p className="text-sm text-muted">Available once at least one primary completes. Links are shown once — only a hash is stored.</p>}
         </form>
 
         <section className="card"><h2 className="font-bold">Share links</h2>
-          {packet.shareLinks.length === 0 ? <p className="mt-2 text-sm text-muted">None yet.</p> :
-          <ul className="mt-3 space-y-3 text-sm">{packet.shareLinks.map((x) => (
-            <li key={x.id} className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-              <span>{x.recipientName ?? "Employer"} · {x.viewCount} views · expires {x.expiresAt.toLocaleDateString()}{x.revokedAt ? " · revoked" : ""}</span>
-              {!x.revokedAt && <form action={revokeShare}><input type="hidden" name="shareId" value={x.id} /><button className="btn-secondary !min-h-[44px] !px-4 !py-2" type="submit">Revoke</button></form>}
+          {packet.shareLinks.length === 0 ? <p className="mt-2 text-sm text-muted">None yet. When you share, recipient, views, expiry and last-viewed show here.</p> :
+          <ul className="mt-3 space-y-4 text-sm">{packet.shareLinks.map((x) => (
+            <li key={x.id} className="border-b border-tint pb-3 last:border-0 dark:border-[#12333F]">
+              <p className="flex flex-wrap items-center gap-2"><span className="break-words font-semibold">{x.recipientName ?? "Employer"}</span><span className="pill">{shareStatus(x, now)}</span></p>
+              <div className="mt-1">
+                {x.recipientEmail && <Row k="Recipient email" v={x.recipientEmail} />}
+                <Row k="Views" v={String(x.viewCount)} />
+                <Row k="Last viewed" v={x.lastViewedAt ? `${fmtDateTime(x.lastViewedAt)} (${relativeTime(x.lastViewedAt, now)})` : "never"} />
+                <Row k="Created" v={fmtDateTime(x.createdAt)} />
+                <Row k="Expires" v={`${fmtDateTime(x.expiresAt)} · ${deadlineLabel(x.expiresAt, now)}`} />
+                <Row k="Backup shown" v={x.showBackup ? "yes" : "no"} />
+                {x.revokedAt && <Row k="Revoked" v={fmtDateTime(x.revokedAt)} />}
+              </div>
+              {shareStatus(x, now) === "Active" && <form action={revokeShare} className="mt-2"><input type="hidden" name="shareId" value={x.id} /><button className="btn-secondary !min-h-[44px] !px-4 !py-2" type="submit">Revoke</button></form>}
             </li>))}</ul>}</section>
 
-        <section className="card"><h2 className="font-bold">Activity</h2>
-          <ul className="mt-3 space-y-2 text-sm text-muted">{packet.activities.map((a) => (
-            <li key={a.id}>{a.message} <span>· {a.createdAt.toLocaleString()}</span></li>))}</ul></section>
+        <section className="card"><h2 className="font-bold">Activity timeline</h2>
+          {packet.activities.length === 0 ? <p className="mt-2 text-sm text-muted">Nothing yet — invites, opens, consents and shares will land here.</p> :
+          <ol className="mt-3 space-y-3 text-sm">{packet.activities.map((a) => (
+            <li key={a.id} className="flex gap-3"><span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-teal" aria-hidden />
+              <span className="min-w-0"><span className="break-words">{a.message}</span>
+              <span className="block text-xs text-muted">{fmtDateTime(a.createdAt)} · {relativeTime(a.createdAt, now)}</span></span></li>))}</ol>}</section>
       </aside>
     </section>
   </Shell>);
