@@ -3,12 +3,10 @@ import { STATUS_LABEL } from "@/lib/domain";
 import SiteHeader from "./SiteHeader";
 import AppHeader from "./AppHeader";
 import AppFooter from "./AppFooter";
+import LogoLink from "./LogoLink";
 
 export function Logo() {
-  return (<Link href="/" className="flex min-h-[44px] w-fit items-center gap-2 font-head text-xl font-bold" aria-label="RefReady home">
-    <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-teal text-white" aria-hidden>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12.5l5 5L20 6.5" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
-    </span><span>Ref<span className="text-teal">Ready</span></span></Link>);
+  return <LogoLink />;
 }
 export function StatusPill({ status }: { status: string }) {
   if (status === "completed") return (
@@ -36,10 +34,7 @@ export function FullFooter() {
   return (<footer className="mt-20 overflow-hidden rounded-t-[2rem] bg-teal-deep text-white">
     <div className="grid grid-cols-2 gap-x-6 gap-y-8 px-5 py-10 sm:px-10 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:gap-10 md:py-12">
       <div className="col-span-2 md:col-span-1">
-        <Link href="/" className="flex min-h-[44px] w-fit items-center gap-2 font-head text-xl font-bold" aria-label="RefReady home">
-          <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-mint text-teal-deep" aria-hidden>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12.5l5 5L20 6.5" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
-          </span><span>Ref<span className="text-mint">Ready</span></span></Link>
+        <LogoLink dark />
         <p className="mt-4 max-w-xs text-[#BFE6EF]">References, ready before they ask. Consent-first, expiring links, no accounts for your references.</p>
       </div>
       {FOOTER_COLS.map(([title, links]) => (
