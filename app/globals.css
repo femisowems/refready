@@ -20,6 +20,8 @@ html.dark .btn-secondary { @apply bg-[#12333F] text-[#E6F4F7]; }
 html.dark .card { @apply bg-[#102A33] shadow-none; }
 .input { @apply w-full min-w-0 rounded-xl bg-tint px-4 py-3 min-h-[44px] text-base text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-teal; }
 html.dark .input { @apply bg-[#12333F] text-[#E6F4F7]; }
+html.dark .input::placeholder { color: #A8C5CE; opacity: 1; }
+.input::placeholder { opacity: 1; }
 .label { @apply block text-sm font-semibold mb-1; }
 .pill { @apply inline-flex max-w-full items-center gap-1.5 rounded-full bg-tint px-3 py-1 text-left text-xs font-semibold leading-snug text-teal-deep; }
 html.dark .pill { @apply bg-[#12333F] text-[#BFE6EF]; }

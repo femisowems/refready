@@ -50,6 +50,23 @@ export function shareStatus(x: { revokedAt: Date | null; expiresAt: Date }, now 
   if (x.revokedAt) return "Revoked";
   return x.expiresAt > now ? "Active" : "Expired";
 }
+export function fmtDay(date: Date, timeZone = "America/Toronto"): string {
+  return date.toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric", timeZone });
+}
+/** One-line share-link meta: each date appears once. */
+export function shareMetaLine(x: { createdAt: Date; expiresAt: Date; revokedAt: Date | null;
+  viewCount: number; lastViewedAt: Date | null }, now = new Date()): string {
+  const parts = [`Created ${fmtDay(x.createdAt)}`];
+  if (x.revokedAt) parts.push(`Revoked ${fmtDay(x.revokedAt)}`);
+  else if (x.expiresAt <= now) parts.push(`Expired ${fmtDay(x.expiresAt)}`);
+  else {
+    const days = Math.max(0, Math.ceil((x.expiresAt.getTime() - now.getTime()) / 86400000));
+    parts.push(`Expires in ${days}d (${fmtDay(x.expiresAt)})`);
+  }
+  parts.push(`${x.viewCount} view${x.viewCount === 1 ? "" : "s"}`);
+  if (x.lastViewedAt) parts.push(`last viewed ${relativeTime(x.lastViewedAt, now)}`);
+  return parts.join(" · ");
+}
 export interface NextActionRef {
   name: string; slot: string; status: string;
   openedAt?: Date | null; inviteSentAt?: Date | null;
