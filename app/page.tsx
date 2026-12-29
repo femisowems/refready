@@ -4,9 +4,15 @@ import PacketPreview from "@/components/PacketPreview";
 import RefereeChoices from "@/components/RefereeChoices";
 import Faq from "@/components/Faq";
 import InfoTip, { REFERENCE_EXPLAINER } from "@/components/InfoTip";
+import { redirect } from "next/navigation";
+import { currentUser } from "@/lib/auth";
 
 export default async function Landing({ searchParams }: { searchParams: Promise<{ signed_out?: string }> }) {
   const { signed_out } = await searchParams;
+  if (!signed_out) {
+    const user = await currentUser().catch(() => null);
+    if (user) redirect("/dashboard");
+  }
   return (<Shell footer="full" nav={<nav className="flex flex-wrap items-center gap-2 text-sm font-semibold">
       <Link className="btn-secondary !px-4 !py-2" href="/employer/new">For employers</Link>
       <Link className="btn-secondary !px-4 !py-2" href="/login">Sign in</Link>
