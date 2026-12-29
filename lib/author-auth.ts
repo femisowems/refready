@@ -11,5 +11,10 @@ export function canAuthorAct(userEmail: string | null | undefined,
 }
 export function safeNext(next: string | null | undefined): string {
   if (!next || !next.startsWith("/") || next.startsWith("//")) return "/dashboard";
+  // Signed-in home is the dashboard, never the landing or login page.
+  if (next === "/" || next.startsWith("/?") || next === "/login" || next.startsWith("/login?")) return "/dashboard";
   return next;
+}
+export function homePath(signedIn: boolean): string {
+  return signedIn ? "/dashboard" : "/";
 }

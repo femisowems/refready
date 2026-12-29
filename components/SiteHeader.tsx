@@ -83,7 +83,7 @@ export default function SiteHeader() {
     <div ref={rootRef} className="relative"
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) scheduleClose(); }}>
       <header className="flex min-w-0 items-center justify-between gap-2 py-4 sm:gap-3 sm:py-5">
-        <Link href="/" className="flex min-h-[44px] w-fit items-center gap-2 font-head text-xl font-bold" aria-label="RefReady home">
+        <Link href={user ? "/dashboard" : "/"} className="flex min-h-[44px] w-fit items-center gap-2 font-head text-xl font-bold" aria-label={user ? "RefReady dashboard" : "RefReady home"}>
           <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-teal text-white" aria-hidden>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12.5l5 5L20 6.5" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"/></svg>
           </span><span className="truncate">Ref<span className="text-teal">Ready</span></span></Link>
