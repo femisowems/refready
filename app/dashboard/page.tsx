@@ -56,7 +56,7 @@ function EmptyDashboard({ firstName, email }: { firstName: string | null; email:
         </ol>
       </section>
 
-      <section className="card" aria-labelledby="example-heading" data-tour="example">
+      <section id="example" className="card scroll-mt-24" aria-labelledby="example-heading" data-tour="example">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h2 id="example-heading" className="text-xl font-bold">See what employers get <InfoTip label="About the employer view" text="A sample of the packet employers receive: confirmed contact, consent, availability and full responses as consented." /></h2>

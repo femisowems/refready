@@ -40,3 +40,24 @@ describe("packet detail helpers", () => {
     expect(tl.map((e) => e.label)).toEqual(["Added to packet", "Invite sent", "Email bounced (invite)"]);
   });
 });
+
+import { shareMetaLine } from "@/lib/packet-detail";
+describe("shareMetaLine", () => {
+  const now = new Date("2026-12-29T12:00:00Z");
+  it("active: each date once, expires-in, views, last viewed", () => {
+    const line = shareMetaLine({ createdAt: new Date("2026-12-28T12:00:00Z"),
+      expiresAt: new Date("2027-01-11T12:00:00Z"), revokedAt: null, viewCount: 2,
+      lastViewedAt: new Date("2026-12-29T09:00:00Z") }, now);
+    expect(line).toContain("Created Dec 28, 2026");
+    expect(line).toContain("Expires in 13d (Jan 11, 2027)");
+    expect(line).toContain("2 views");
+    expect(line).toContain("last viewed 3h ago");
+    expect(line.match(/Dec 28/g)).toHaveLength(1);
+  });
+  it("revoked/expired show that date instead of expiry countdown", () => {
+    expect(shareMetaLine({ createdAt: now, expiresAt: now, revokedAt: now, viewCount: 0, lastViewedAt: null }, now))
+      .toContain("Revoked");
+    expect(shareMetaLine({ createdAt: now, expiresAt: new Date(now.getTime() - 1), revokedAt: null, viewCount: 1, lastViewedAt: null }, now))
+      .toContain("1 view");
+  });
+});

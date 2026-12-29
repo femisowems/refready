@@ -4,7 +4,7 @@ import { currentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Shell, AppNav, StatusPill, Avatar, completedCardClass } from "@/components/ui";
 import { readyCount, readinessChecklist, deriveQuiet, isPersonalEmail } from "@/lib/domain";
-import { readinessPercent, deadlineLabel, relativeTime, fmtDateTime, KIND_LABEL, nextBestAction, shareStatus, parseStrengths } from "@/lib/packet-detail";
+import { readinessPercent, deadlineLabel, relativeTime, fmtDateTime, KIND_LABEL, nextBestAction, shareStatus, shareMetaLine, parseStrengths } from "@/lib/packet-detail";
 import InfoTip from "@/components/InfoTip";
 import NudgeButton from "@/components/NudgeButton";
 import CopyButton from "@/components/CopyButton";
@@ -110,13 +110,7 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
             <input type="hidden" name="shareId" value={x.id} />
             <button className="btn-secondary" type="submit">Revoke</button></form>}
         </div>
-        {x && <div className="mt-3">
-          <Row k="Recipient" v={`${x.recipientName ?? "Employer"}${x.recipientEmail ? ` · ${x.recipientEmail}` : ""}`} />
-          <Row k="Created" v={fmtDateTime(x.createdAt)} />
-          <Row k="Expires" v={`${fmtDateTime(x.expiresAt)} · ${deadlineLabel(x.expiresAt, now)}`} />
-          <Row k="Views" v={`${x.viewCount}${x.lastViewedAt ? ` · last ${fmtDateTime(x.lastViewedAt)}` : ""}`} />
-          <Row k="Backup included" v={x.showBackup ? "yes" : "no"} />
-        </div>}
+        {x && <p className="mt-3 text-sm text-muted">For {x.recipientName ?? "Employer"}{x.recipientEmail ? ` · ${x.recipientEmail}` : ""} · {shareMetaLine(x, now)} · {x.showBackup ? "Backup included" : "No backup"}</p>}
         <p className="mt-3 text-sm text-muted"><strong>What&apos;s included:</strong> full reference responses for the employer
         (answers, statement as consented, contact, availability). You cannot read reference content unless the author opted public.
         Anyone with this link can open it after the viewer attestation — treat it like a password and revoke if it leaks.</p>
@@ -241,24 +235,16 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
           {packet.shareLinks.length === 0 ? <p className="mt-2 text-sm text-muted">None yet. When you share, recipient, views, expiry and last-viewed show here.</p> :
           <ul className="mt-3 space-y-4 text-sm">{packet.shareLinks.filter((x) => !archivedIds.includes(x.id)).map((x) => (
             <li key={x.id} className="border-b border-tint pb-3 last:border-0 dark:border-[#12333F]">
-              <p className="flex flex-wrap items-center gap-2"><span className="break-words font-semibold">{x.recipientName ?? "Employer"}</span><span className="pill">{shareStatus(x, now)}</span>
-              <span className="text-muted">· created {fmtDateTime(x.createdAt)} · {x.viewCount} views · #{x.id.slice(-4)}</span>
-              {shareStatus(x, now) === "Active" && x.recipientEmail &&
-                packet.shareLinks.filter((y) => y.recipientEmail === x.recipientEmail && shareStatus(y, now) === "Active").length > 1 &&
-                <span className="pill">Duplicate active link</span>}</p>
-              <div className="mt-1">
-                {x.recipientEmail && <Row k="Recipient email" v={x.recipientEmail} />}
-                <Row k="Views" v={String(x.viewCount)} />
-                <Row k="Last viewed" v={x.lastViewedAt ? `${fmtDateTime(x.lastViewedAt)} (${relativeTime(x.lastViewedAt, now)})` : "never"} />
-                <Row k="Created" v={fmtDateTime(x.createdAt)} />
-                <Row k="Expires" v={`${fmtDateTime(x.expiresAt)} · ${deadlineLabel(x.expiresAt, now)}`} />
-                <Row k="Backup shown" v={x.showBackup ? "yes" : "no"} />
-                {x.revokedAt && <Row k="Revoked" v={fmtDateTime(x.revokedAt)} />}
-              </div>
-              <p className="mt-2 text-muted">Includes full employer responses as consented; candidate cannot read content unless author opted public.
-              Anyone with the link can open it after viewer attestation — revoke if it leaks.</p>
+              <p className="flex flex-wrap items-center gap-2">
+                <span className="min-w-0 break-words font-semibold">{x.recipientName ?? "Employer"}{x.recipientEmail ? <span className="font-normal text-muted"> · {x.recipientEmail}</span> : null}</span>
+                <span className="pill">{shareStatus(x, now)}</span>
+                {shareStatus(x, now) === "Active" && x.recipientEmail &&
+                  packet.shareLinks.filter((y) => y.recipientEmail === x.recipientEmail && shareStatus(y, now) === "Active").length > 1 &&
+                  <span className="pill">Duplicate active link</span>}</p>
+              <p className="mt-1 text-muted">{shareMetaLine(x, now)} · {x.showBackup ? "Backup included" : "No backup"}</p>
+              <p className="mt-1 text-muted">Full employer responses as consented; candidate can&apos;t read content unless author opted public. Anyone with the link can open it after attestation.</p>
               <div className="mt-2 flex flex-wrap gap-2">
-              {shareStatus(x, now) === "Active" && <form action={revokeShare}><input type="hidden" name="shareId" value={x.id} /><button className="btn-secondary !min-h-[44px] !px-4 !py-2" type="submit">Revoke</button></form>}
+              <Link href="/dashboard#example" className="btn-secondary !min-h-[44px] !px-4 !py-2" title="See a sample of what employers get">Preview</Link>
               <form action={createShare}>
                 <input type="hidden" name="packetId" value={packet.id} />
                 <input type="hidden" name="recipientName" value={x.recipientName ?? ""} />
@@ -266,11 +252,12 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
                 <input type="hidden" name="days" value="14" />
                 <input type="hidden" name="replaceShareId" value={x.id} />
                 {x.showBackup && <input type="hidden" name="showBackup" value="on" />}
-                <button className="btn-secondary !min-h-[44px] !px-4 !py-2" type="submit">Regenerate (revokes this link)</button>
+                <button className="btn-secondary !min-h-[44px] !px-4 !py-2" type="submit" title="Creates a fresh link and revokes this one">Regenerate</button>
               </form>
               <form action={archiveShare}><input type="hidden" name="shareId" value={x.id} />
                 <button className="btn-secondary !min-h-[44px] !px-4 !py-2" type="submit">
                   {shareStatus(x, now) === "Active" ? "Revoke + archive" : "Archive"}</button></form>
+              {shareStatus(x, now) === "Active" && <form action={revokeShare}><input type="hidden" name="shareId" value={x.id} /><button className="btn-secondary !min-h-[44px] !px-4 !py-2 !text-red-600" type="submit">Revoke</button></form>}
               </div>
             </li>))}</ul>}
           {packet.shareLinks.some((x) => archivedIds.includes(x.id)) && (
