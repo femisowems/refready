@@ -18,7 +18,7 @@ export default function AppFooter() {
         {miniNav.map(([label, href, key]) => {
           const isActive = key ? key === active : pathname === href;
           return (<Link key={label} href={href} aria-current={isActive ? (pathname === href ? "page" : true) : undefined}
-            className={`flex min-h-[44px] items-center rounded-full px-3 font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-mint ${isActive ? "bg-white/15 text-white underline decoration-mint decoration-2 underline-offset-4" : "text-[#D9EFF5] hover:bg-white/10 hover:text-white"}`}>{label}</Link>);
+            className={`flex min-h-[44px] items-center rounded-full px-3 font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-mint ${isActive ? "bg-white/20 text-white" : "text-[#D9EFF5] hover:bg-white/10 hover:text-white"}`}>{label}</Link>);
         })}
       </nav>
     </div>

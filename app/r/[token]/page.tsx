@@ -219,9 +219,9 @@ export default function RefereePage() {
         if (d) { if (d.editLink) setEditLink(d.editLink); await refresh(); setState("done"); } }}>
       <section className="card space-y-4"><h2 className="text-xl font-bold">Your details, exactly as {data.employer} should list them</h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          {[["confirmedName","Full name"],["confirmedTitle","Current title"],["confirmedCompany","Company"],["confirmedEmail","Best email"],["confirmedPhone","Best phone"]].map(([k, label]) => (
+          {[["confirmedName","Full name","e.g. Jordan Ellis","name","name"],["confirmedTitle","Current title","e.g. Engineering Manager","text","organization-title"],["confirmedCompany","Company","e.g. Northwind Health","text","organization"],["confirmedEmail","Best email","name@company.com","email","email"],["confirmedPhone","Best phone","e.g. 416-555-0100","tel","tel"]].map(([k, label, ph, type, auto]) => (
             <div key={k}><label className="label" htmlFor={k}>{label}</label>
-            <input id={k} className="input" value={fields[k] ?? ""} required={k === "confirmedName" || k === "confirmedEmail"}
+            <input id={k} className="input" placeholder={ph} type={type === "name" ? "text" : type} autoComplete={auto} inputMode={type === "email" ? "email" : type === "tel" ? "tel" : undefined} value={fields[k] ?? ""} required={k === "confirmedName" || k === "confirmedEmail"}
               onChange={(e) => { const f = { ...fields, [k]: e.target.value }; setFields(f); }} onBlur={() => autosave()} /></div>))}
         </div>
         <AvailabilitySelect value={fields.availability ?? ""} onChange={(v) => setFields({ ...fields, availability: v })} onBlur={() => autosave()} />
@@ -252,29 +252,29 @@ export default function RefereePage() {
             : q.type === "yesno" ? <div className="flex gap-2">{["Yes", "No"].map((o) => (
                 <button key={o} type="button" aria-pressed={answers[q.id] === o} onClick={() => { const n = { ...answers, [q.id]: o }; setAnswers(n); autosave(n); }}
                   className={`rounded-full px-5 py-2 font-semibold min-h-[44px] ${answers[q.id] === o ? "bg-teal text-white" : "bg-tint text-teal-deep dark:bg-[#12333F] dark:text-white"}`}>{o}</button>))}</div>
-            : <input className="input" value={String(answers[q.id] ?? "")} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} onBlur={() => autosave()} />}
+            : <input className="input" aria-label={q.q} placeholder="A sentence or two is plenty…" value={String(answers[q.id] ?? "")} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} onBlur={() => autosave()} />}
           </div>))
         : WRITTEN_QUESTIONS.map((q) => (
           <div key={q.id}><label className="label" htmlFor={q.id}>{q.q}</label>
           <p className="mb-1 text-sm text-muted">{q.hint}</p>
-          <textarea id={q.id} rows={4} className="input" value={String(answers[q.id] ?? "")}
+          <textarea id={q.id} rows={4} className="input" placeholder="Write it like you'd say it on the call…" value={String(answers[q.id] ?? "")}
             onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} onBlur={() => autosave()} /></div>))}
         {(data.customQuestions ?? []).map((q, i) => (
           <div key={i}><label className="label" htmlFor={`custom_${i}`}>{q} <span className="text-muted">(asked by {data.employer})</span></label>
-          <textarea id={`custom_${i}`} rows={3} className="input" value={String(answers[`custom_${i}`] ?? "")}
+          <textarea id={`custom_${i}`} rows={3} className="input" placeholder="A sentence or two is plenty…" value={String(answers[`custom_${i}`] ?? "")}
             onChange={(e) => setAnswers({ ...answers, [`custom_${i}`]: e.target.value, _customQuestions: data.customQuestions })}
             onBlur={() => autosave()} /></div>))}
         <div><label className="label" htmlFor="linkedinUrl">LinkedIn / company profile URL (optional)</label>
-          <input id="linkedinUrl" className="input" placeholder="https://www.linkedin.com/in/…"
+          <input id="linkedinUrl" className="input" type="url" inputMode="url" autoComplete="url" placeholder="e.g. https://www.linkedin.com/in/your-name"
             value={String(answers.linkedinUrl ?? "")}
             onChange={(e) => setAnswers({ ...answers, linkedinUrl: e.target.value })} onBlur={() => autosave()} />
           <p className="mt-1 text-sm text-muted">Helps the employer confirm who you are. Personal email? A profile link helps — we label verification honestly, never as ID-checked.</p></div>
         <div><label className="label" htmlFor="writtenStatement">Written statement (optional)</label>
-        <textarea id="writtenStatement" rows={3} className="input" value={fields.writtenStatement ?? ""}
+        <textarea id="writtenStatement" rows={3} className="input" placeholder="e.g. I'd happily work with them again — a reliable, thoughtful teammate." value={fields.writtenStatement ?? ""}
           onChange={(e) => setFields({ ...fields, writtenStatement: e.target.value })} onBlur={() => autosave()} />
         <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={shareStatement} onChange={(e) => setShareStatement(e.target.checked)} /> Share this statement in the packet</label></div>
         {data.kind === "self_request" && (<div><label className="label" htmlFor="privateFeedback">Private feedback for {data.candidate} — they asked for this and WILL read it; employers never see it unless you opt in below</label>
-        <textarea id="privateFeedback" rows={3} className="input" value={fields.privateFeedback ?? ""}
+        <textarea id="privateFeedback" rows={3} className="input" placeholder="e.g. One thing to keep building: sharing progress earlier." value={fields.privateFeedback ?? ""}
           onChange={(e) => setFields({ ...fields, privateFeedback: e.target.value })} onBlur={() => autosave()} />
         <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={sharePrivate} onChange={(e) => setSharePrivate(e.target.checked)} /> Also allow this feedback in the employer packet</label></div>)}
       </section>
@@ -288,7 +288,7 @@ export default function RefereePage() {
           <label key={k} className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-0.5 h-5 w-5" checked={!!consents[k]}
             onChange={(e) => setConsents({ ...consents, [k]: e.target.checked })} /><span>{label}</span></label>))}
         <div><label className="label" htmlFor="signatureName">Type your name to sign</label>
-        <input id="signatureName" className="input" required value={fields.signatureName ?? ""}
+        <input id="signatureName" className="input" required placeholder="Type your full name" autoComplete="name" value={fields.signatureName ?? ""}
           onChange={(e) => setFields({ ...fields, signatureName: e.target.value })} /></div>
         <button className="btn w-full" type="submit">Submit reference</button>
         <button type="button" className="btn-secondary w-full sm:w-auto" onClick={() => setState("choose")}>Back to choices</button>

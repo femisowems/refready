@@ -7,6 +7,7 @@ import { Shell, AppNav } from "@/components/ui";
 import { readyCount } from "@/lib/domain";
 import { revokeShare, archiveShare } from "@/app/actions";
 import { archivedIdsFromEvents, legacyArchivedShareIds } from "@/lib/share-archive";
+import { shareMetaLine } from "@/lib/packet-detail";
 export const dynamic = "force-dynamic";
 
 export default async function SharePage() {
@@ -53,18 +54,17 @@ export default async function SharePage() {
       {links.length === 0
         ? <p className="card mt-3 text-muted">No share links yet. Create one from a packet above.</p>
         : <ul className="mt-3 space-y-3">{links.map(({ x, p }) => { const st = statusOf(x); return (
-          <li key={x.id} className="card flex flex-wrap items-center gap-3 !p-4">
-            <div className="min-w-0 flex-1">
-              <p className="font-bold">{p.employerName} packet <span className="pill ml-1">{st}</span></p>
-              <p className="break-all text-sm text-muted">{p.roleTitle}{x.recipientName ? ` · for ${x.recipientName}` : ""}{x.recipientEmail ? ` (${x.recipientEmail})` : ""}</p>
-              <p className="text-sm text-muted">{st === "Revoked" ? `Revoked ${x.revokedAt!.toLocaleDateString("en-CA", { timeZone: "America/Toronto" })}` : `${st === "Expired" ? "Expired" : "Expires"} ${x.expiresAt.toLocaleDateString("en-CA", { timeZone: "America/Toronto" })}`} · {x.viewCount} view{x.viewCount === 1 ? "" : "s"}{x.lastViewedAt ? ` · last viewed ${x.lastViewedAt.toLocaleDateString("en-CA", { timeZone: "America/Toronto" })}` : ""}</p>
-              {st === "Active" && <p className="text-sm text-muted">Need the link again? Create a fresh one in the packet — links are shown once, to copy at creation.</p>}
-            </div>
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-              <Link href={`/packets/${p.id}`} className="btn-secondary w-full !py-2 sm:w-auto">Open packet</Link>
-              {st === "Active" && <form action={revokeShare}><input type="hidden" name="shareId" value={x.id} /><button type="submit" className="btn-secondary w-full !py-2 !text-red-600 sm:w-auto">Revoke</button></form>}
+          <li key={x.id} className="card !p-4">
+            <p className="flex flex-wrap items-center gap-2"><span className="min-w-0 break-words font-bold">{x.recipientName ?? "Employer"}{x.recipientEmail ? <span className="font-normal text-muted"> · {x.recipientEmail}</span> : null}</span><span className="pill">{st}</span></p>
+            <p className="mt-0.5 break-words text-sm text-muted">{p.employerName} packet · {p.roleTitle}</p>
+            <p className="mt-1 text-sm text-muted">{shareMetaLine(x, now)} · {x.showBackup ? "Backup included" : "No backup"}</p>
+            <p className="mt-1 text-sm text-muted">Full employer responses as consented; candidate can&apos;t read content unless author opted public.{st === "Active" ? " Link shown once — regenerate in the packet for a fresh one." : ""}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link href="/dashboard#example" className="btn-secondary !min-h-[44px] !px-4 !py-2" title="See a sample of what employers get">Preview</Link>
+              <Link href={`/packets/${p.id}`} className="btn-secondary !min-h-[44px] !px-4 !py-2">Open packet</Link>
               <form action={archiveShare}><input type="hidden" name="shareId" value={x.id} />
-                <button type="submit" className="btn-secondary w-full !py-2 sm:w-auto">{st === "Active" ? "Revoke + archive" : "Archive"}</button></form>
+                <button type="submit" className="btn-secondary !min-h-[44px] !px-4 !py-2">{st === "Active" ? "Revoke + archive" : "Archive"}</button></form>
+              {st === "Active" && <form action={revokeShare}><input type="hidden" name="shareId" value={x.id} /><button type="submit" className="btn-secondary !min-h-[44px] !px-4 !py-2 !text-red-600">Revoke</button></form>}
             </div>
           </li>); })}</ul>}
       {archivedLinks.length > 0 && <details className="card mt-4">
