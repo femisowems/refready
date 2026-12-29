@@ -41,9 +41,9 @@ export default async function Settings() {
         </form>
       </div>
       <form action={updateProfile} className="mt-5 space-y-4 border-t border-tint pt-5 dark:border-[#12333F]">
-        <div><label className="label" htmlFor="name">Name</label><input id="name" name="name" className="input" defaultValue={user.name ?? ""} /></div>
-        <div><label className="label" htmlFor="headline">Headline</label><input id="headline" name="headline" className="input" defaultValue={user.headline ?? ""} placeholder="Frontend Developer, Toronto" /></div>
-        <div><label className="label" htmlFor="timezone">Timezone</label><input id="timezone" name="timezone" className="input" defaultValue={user.timezone} /></div>
+        <div><label className="label" htmlFor="name">Name</label><input id="name" name="name" className="input" defaultValue={user.name ?? ""} placeholder="e.g. Jordan Ellis" autoComplete="name" /></div>
+        <div><label className="label" htmlFor="headline">Headline</label><input id="headline" name="headline" className="input" defaultValue={user.headline ?? ""} placeholder="e.g. Frontend Developer, Toronto" /></div>
+        <div><label className="label" htmlFor="timezone">Timezone</label><input id="timezone" name="timezone" className="input" defaultValue={user.timezone} placeholder="e.g. America/Toronto" autoComplete="off" /></div>
         <button className="btn w-full sm:w-auto" type="submit">Save profile</button>
       </form>
     </GroupCard>

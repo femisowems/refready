@@ -28,9 +28,9 @@ export default async function PacketView({ params, searchParams }: { params: Pro
     this gate is an attestation, not identity verification.</p>
     <form method="get" className="mt-4 space-y-3">
       <div><label className="label" htmlFor="viewerName">Your name</label>
-      <input id="viewerName" name="viewerName" required className="input" autoComplete="name" /></div>
+      <input id="viewerName" name="viewerName" required className="input" autoComplete="name" placeholder="e.g. Samira Patel" /></div>
       <div><label className="label" htmlFor="viewerEmail">Your work email</label>
-      <input id="viewerEmail" name="viewerEmail" type="email" required className="input" autoComplete="email" /></div>
+      <input id="viewerEmail" name="viewerEmail" type="email" required className="input" autoComplete="email" inputMode="email" placeholder="you@company.com" /></div>
       <label className="flex items-start gap-3 text-sm"><input type="checkbox" name="attest" value="1" required className="mt-0.5 h-5 w-5" />
       <span>I am the intended recipient (or authorised by them) and will keep this packet confidential.</span></label>
       <button className="btn w-full" type="submit">View packet</button>

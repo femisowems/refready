@@ -183,11 +183,11 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
           <p className="text-sm text-muted">The people who&apos;ll vouch for your work — usually a former manager, client, or senior teammate. We ask their permission first.</p>
           <input type="hidden" name="packetId" value={packet.id} />
           <div className="grid gap-4 sm:grid-cols-2">
-            <div><label className="label" htmlFor="name">Full name</label><input id="name" name="name" required className="input" /></div>
-            <div><label className="label" htmlFor="email">Email</label><input id="email" name="email" type="email" required className="input" /></div>
-            <div><label className="label" htmlFor="title">Title</label><input id="title" name="title" className="input" /></div>
-            <div><label className="label" htmlFor="company">Company</label><input id="company" name="company" className="input" /></div>
-            <div><label className="label" htmlFor="relationship">Relationship</label><input id="relationship" name="relationship" className="input" placeholder="Direct manager, 2022–2024" /></div>
+            <div><label className="label" htmlFor="name">Full name</label><input id="name" name="name" required className="input" placeholder="e.g. Jordan Ellis" autoComplete="name" /></div>
+            <div><label className="label" htmlFor="email">Email</label><input id="email" name="email" type="email" required className="input" placeholder="name@company.com" autoComplete="email" inputMode="email" /></div>
+            <div><label className="label" htmlFor="title">Title</label><input id="title" name="title" className="input" placeholder="e.g. Engineering Manager" autoComplete="organization-title" /></div>
+            <div><label className="label" htmlFor="company">Company</label><input id="company" name="company" className="input" placeholder="e.g. Northwind Health" autoComplete="organization" /></div>
+            <div><label className="label" htmlFor="relationship">Relationship</label><input id="relationship" name="relationship" className="input" placeholder="e.g. Direct manager, 2022–2024" /></div>
             <div><label className="label" htmlFor="slot">Slot</label><select id="slot" name="slot" className="input"><option value="primary">Primary</option><option value="backup">Backup</option></select></div>
           </div>
           <div><label className="label" htmlFor="personalNote">Personal note (optional)</label>
@@ -228,8 +228,8 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
         <form action={createShare} className="card space-y-3">
           <h2 className="font-bold">Share with employer <InfoTip label="About sharing" text="Creates an expiring link for the named recipient. They attest who they are, views are logged, and you can revoke anytime." /></h2>
           <input type="hidden" name="packetId" value={packet.id} />
-          <div><label className="label" htmlFor="recipientName">Recipient name</label><input id="recipientName" name="recipientName" className="input" placeholder="Samira Patel" /></div>
-          <div><label className="label" htmlFor="recipientEmail">Recipient email</label><input id="recipientEmail" name="recipientEmail" type="email" className="input" /></div>
+          <div><label className="label" htmlFor="recipientName">Recipient name</label><input id="recipientName" name="recipientName" className="input" placeholder="e.g. Samira Patel" autoComplete="name" /></div>
+          <div><label className="label" htmlFor="recipientEmail">Recipient email</label><input id="recipientEmail" name="recipientEmail" type="email" className="input" placeholder="name@company.com" autoComplete="email" inputMode="email" /></div>
           <div><label className="label" htmlFor="days">Link expires in</label>
           <select id="days" name="days" className="input" defaultValue="14"><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option></select></div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="showBackup" className="h-5 w-5" /> Show backup in packet</label>
