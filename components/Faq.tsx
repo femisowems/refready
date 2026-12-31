@@ -5,7 +5,7 @@ const FAQS: [string, string][] = [
   ["Is RefReady a background check?",
    "Your references are the people who'll vouch for your work — usually a former manager, client, or senior teammate, and we ask their permission first. RefReady confirms contact details, consent, and availability directly with each reference — nothing more. Employers still run their own reference process, and every badge says exactly what was confirmed."],
   ["Do my references need an account?",
-   "No account, no password, ever. They open a secure, expiring link, choose how to respond, and consent to exactly what gets shared."],
+   "No password to respond. They open a secure, expiring link, choose how to respond, and consent to exactly what gets shared. Sign-in is only needed afterwards if they want to edit, withdraw, or delete their submission."],
   ["How long does it take them?",
    "About 5 minutes. They can tap through quick questions, write short answers, fill it in together with you on a call, or book a short call with the employer instead."],
   ["What does it cost?",
