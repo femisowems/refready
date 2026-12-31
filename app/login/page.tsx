@@ -11,7 +11,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const { error, next } = await searchParams;
   const user = await currentUser().catch(() => null);
   if (user) redirect(safeNext(next));
-  return (<Shell>
+  return (<Shell footer="full">
     <section className="relative flex min-h-[62vh] items-center justify-center overflow-hidden rounded-[2rem] bg-tint px-4 py-10 dark:bg-[#0E2A35] sm:px-6 sm:py-14">
       <div aria-hidden className="pointer-events-none absolute inset-0">
         <div className="dot-grid absolute inset-0" />

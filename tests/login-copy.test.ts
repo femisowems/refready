@@ -25,6 +25,10 @@ describe("login page + honest reference-account copy", () => {
     expect(page).toContain("account is created automatically");
     expect(page).toContain("items-center justify-center");
   });
+  it("public entry pages carry the marketing menu (full shell), no bare header", () => {
+    for (const f of ["app/login/page.tsx","app/employer/new/page.tsx","app/people-ops/new/page.tsx","app/contact/page.tsx","app/faq/page.tsx","app/privacy/page.tsx","app/terms/page.tsx"])
+      expect(readFileSync(f,"utf8"),f).toContain('footer="full"');
+  });
   it("login form has check-email, resend, wrong-email and expired states", () => {
     const form = readFileSync("components/LoginForm.tsx", "utf8");
     for (const s of ["Check your email", "Resend link", "Use a different email", "expired or was already used", "text-base"])
