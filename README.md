@@ -15,6 +15,7 @@
 
 **Live: [refready.starterdev.com](https://refready.starterdev.com)** · Free while in beta — no card required.
 
+<a href="https://refready.starterdev.com"><img src="docs/refready-walkthrough-short.gif" alt="RefReady walkthrough: build a reference packet with a backup, references choose how to respond confidentially, and the employer gets an expiring packet" width="640"></a>
 </div>
 
 ---
