@@ -30,7 +30,7 @@ Reference checks fail in boring, preventable ways, usually at offer stage under 
 - Self-request to a previous employer, with private feedback only the candidate sees
 - Settings: accessibility (dark, large text, high contrast, reduced motion), consent receipts, JSON export, account deletion
 
-**Your references — no account, just a secure expiring link**
+**Your references — respond from a secure expiring link; sign-in only to manage their submission**
 - Choose how to respond: **Quick taps** (~15 questions), **Short & written** (~5 questions), **fill it together on a call**, or **book the employer call** — about 5 minutes either way
 - Confirm their own listing details (title, best email/phone, availability, timezone); switch form styles mid-way without losing answers; autosave
 - Scoped consent (this employer, this role, this contact method) with typed signature; polite decline notifies the candidate
@@ -47,7 +47,7 @@ Reference checks fail in boring, preventable ways, usually at offer stage under 
 ## How it works
 
 1. **Candidate** creates a packet (employer, role, count, deadline) and adds references — or an employer sends them a request link.
-2. **Your references** open their link, confirm details, pick a response style, and give scoped consent. No account, no password.
+2. **Your references** open their link, confirm details, pick a response style, and give scoped consent. No password to respond; sign-in only to edit, withdraw, or delete afterwards.
 3. **RefReady** tracks status (invited → opened → consented → completed, plus quiet/bounced/declined), nudges, and surfaces backup activation when someone stalls.
 4. **Employer** receives one expiring packet link with who to call, what's confirmed, and a call guide. The candidate can revoke it anytime.
 

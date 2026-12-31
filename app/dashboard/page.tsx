@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 const READINESS_STEPS = [
   { title: "Create your first packet", note: "Name the employer and role — about two minutes." },
   { title: "Add your references — two primaries and a backup", note: "RefReady sends the invites and handles consent." },
-  { title: "Share the expiring link", note: "The employer opens one consented packet. No accounts for your references." },
+  { title: "Share the expiring link", note: "The employer opens one consented packet. References respond from a secure link." },
 ];
 
 function EmptyDashboard({ firstName, email }: { firstName: string | null; email: string }) {
@@ -82,7 +82,7 @@ function EmptyDashboard({ firstName, email }: { firstName: string | null; email:
                 <StatusPill status="completed" />
               </li>))}
           </ul>
-          <p className="mt-4 text-sm text-muted">Consent re-confirmed for Northwind Health. Honest status, expiring link, no accounts for your references.</p>
+          <p className="mt-4 text-sm text-muted">Consent re-confirmed for Northwind Health. Honest status, expiring link, references respond from a secure link.</p>
         </div>
       </section>
     </div>

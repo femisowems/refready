@@ -165,7 +165,7 @@ export default function RefereePage() {
 
   const slots = [1, 2, 3].flatMap((d) => [10, 14].map((h) => { const dt = new Date(); dt.setDate(dt.getDate() + d); dt.setHours(h, 0, 0, 0); return dt; }));
   return (<Shell><section className="mx-auto mt-6 max-w-4xl">
-    <p className="pill">No account · about 5 minutes</p>
+    <p className="pill">Secure link · about 5 minutes</p>
     <h1 className="mt-3 break-words text-[1.75rem] font-bold leading-tight sm:text-3xl">{data.candidate} asked you to be a reference</h1>
     <p className="mt-2 text-muted">For {data.role} at {data.employer}. You choose what contact details to share, with whom, and for how long. {data.candidate} does NOT see your answers unless you tick the public option below; {data.employer} only sees what you consent to share.</p>
     {msg && <p role="alert" className="card mt-4 !bg-red-50 text-red-700">{msg}</p>}

@@ -12,7 +12,7 @@ import { currentUser } from "@/lib/auth";
 import { canAuthorAct } from "@/lib/author-auth";
 
 // Secure receipt/edit link for a reference who already submitted.
-// No account: the hashed, expiring, revocable token is the credential.
+// Receipt viewing uses the hashed, expiring, revocable token; edit/withdraw/delete also require author sign-in (enforced in POST).
 // Only this referee's own submission is ever returned.
 async function load(raw: string) {
   const t = await findToken(raw, EDIT_TOKEN_PURPOSE);
