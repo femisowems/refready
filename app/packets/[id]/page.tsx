@@ -185,7 +185,7 @@ export default async function PacketPage({ params, searchParams }: { params: Pro
             <div><label className="label" htmlFor="slot">Slot</label><select id="slot" name="slot" className="input"><option value="primary">Primary</option><option value="backup">Backup</option></select></div>
           </div>
           <div><label className="label" htmlFor="personalNote">Personal note (optional)</label>
-          <textarea id="personalNote" name="personalNote" rows={3} className="input" placeholder={`Hi — I'm a finalist for ${packet.roleTitle} at ${packet.employerName}. Would you be willing to be a reference? About 5 minutes, no account, nothing shared without your permission.`} /></div>
+          <textarea id="personalNote" name="personalNote" rows={3} className="input" placeholder={`Hi — I'm a finalist for ${packet.roleTitle} at ${packet.employerName}. Would you be willing to be a reference? About 5 minutes from a secure link, nothing shared without your permission.`} /></div>
           <button className="btn w-full sm:w-auto" type="submit">Add &amp; send invite</button>
         </form>
       </div>

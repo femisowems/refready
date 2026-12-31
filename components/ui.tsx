@@ -35,7 +35,7 @@ export function FullFooter() {
     <div className="grid grid-cols-2 gap-x-6 gap-y-8 px-5 py-10 sm:px-10 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:gap-10 md:py-12">
       <div className="col-span-2 md:col-span-1">
         <LogoLink dark />
-        <p className="mt-4 max-w-xs text-[#BFE6EF]">References, ready before they ask. Consent-first, expiring links, no accounts for your references.</p>
+        <p className="mt-4 max-w-xs text-[#BFE6EF]">References, ready before they ask. Consent-first, expiring links. References respond from a secure link — sign-in only to manage their submission.</p>
       </div>
       {FOOTER_COLS.map(([title, links]) => (
         <nav key={title} aria-label={title}>
@@ -54,7 +54,7 @@ export function Shell({ children, nav, footer = "slim" }: { children: React.Reac
     <main className="min-w-0 flex-1 pb-4">{children}</main>
     {footer === "full" ? <FullFooter /> : nav ? <AppFooter /> : (
     <footer className="border-t border-tint py-8 text-sm text-muted dark:border-[#12333F]">
-      <p className="leading-relaxed">RefReady — free while in beta. Not a background check. Consent-first, expiring links, no accounts for your references. Built by StarterDev.</p>
+      <p className="leading-relaxed">RefReady — free while in beta. Not a background check. Consent-first, expiring links. References respond from a secure link; sign-in only to manage their submission. Built by StarterDev.</p>
       <p className="mt-1 flex flex-wrap items-center gap-x-2"><Link className="inline-flex min-h-[44px] items-center font-semibold text-teal underline" href="/privacy">Privacy</Link><span aria-hidden>·</span><Link className="inline-flex min-h-[44px] items-center font-semibold text-teal underline" href="/terms">Terms</Link></p>
     </footer>)}</div>);
 }

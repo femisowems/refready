@@ -27,7 +27,7 @@ const rawTemplates = {
   magicLink: (link: string) => ({ subject: "Your RefReady sign-in link", text: `Sign in to RefReady:\n${link}\n\nThis link expires in 30 minutes and can be used once. If you did not request it, ignore this email.` }),
   refereeInvite: (p: { candidate: string; employer: string; role: string; link: string; note?: string }) => ({
     subject: `${p.candidate} asked you to be a reference`,
-    text: `Hi,\n\n${p.candidate} is a finalist for ${p.role} at ${p.employer} and asked you to be a professional reference.\n${p.note ? `\n"${p.note}"\n` : ""}\nRefReady lets you choose how: fill a short form yourself (about 5 minutes), fill it together on a call, or book a short call with the employer. No account, no password.\n\n${p.link}\n\nNothing is shared without your consent. You can decline from the same link.` }),
+    text: `Hi,\n\n${p.candidate} is a finalist for ${p.role} at ${p.employer} and asked you to be a professional reference.\n${p.note ? `\n"${p.note}"\n` : ""}\nRefReady lets you choose how: fill a short form yourself (about 5 minutes), fill it together on a call, or book a short call with the employer. Respond from this link — no password. Sign-in is only needed afterwards if you want to edit, withdraw, or delete your submission.\n\n${p.link}\n\nNothing is shared without your consent. You can decline from the same link.` }),
   reminder: (p: { candidate: string; employer: string; link: string }) => ({
     subject: `Gentle reminder: reference for ${p.candidate}`,
     text: `Hi,\n\nA quick, polite nudge about the reference for ${p.candidate} (${p.employer}). It takes about 5 minutes, and you choose what is shared.\n\n${p.link}\n\nCan't do it? Declining from the link helps ${p.candidate} activate a backup in time.` }),
@@ -74,7 +74,7 @@ export const templates = {
     paragraphs: [
       `${p.candidate} is a finalist for ${p.role} at ${p.employer} and asked you to be a professional reference.`,
       ...(p.note ? [`"${p.note}"`] : []),
-      "Choose how: fill a short form yourself (about 5 minutes), fill it together on a call, or book a short call with the employer. No account, no password.",
+      "Choose how: fill a short form yourself (about 5 minutes), fill it together on a call, or book a short call with the employer. Respond from this link — no password; sign-in only to manage your submission afterwards.",
     ],
     cta: { label: "Respond to the request", href: p.link },
     note: "Nothing is shared without your consent. You can decline from the same link.",

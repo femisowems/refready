@@ -33,7 +33,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
         <Link href="/login" className="btn w-full sm:w-auto">Build my packet — free</Link>
         <Link href="/employer/new" className="btn-secondary w-full sm:w-auto">Ask a candidate for references</Link>
       </div>
-      <p className="mt-4 text-sm text-muted">No account for your references. No public profile. You control who sees what, and for how long.</p>
+      <p className="mt-4 text-sm text-muted">Your references respond from a secure link — sign-in only if they want to manage their submission. No public profile. You control who sees what, and for how long.</p>
     </section>
     <div className="relative mx-auto mt-12 max-w-4xl px-4 pb-14"><PacketPreview /></div>
     </div>
@@ -61,19 +61,19 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
     <section id="reference-choices" className="mt-16 scroll-mt-8" aria-label="Reference choices">
       <h2 className="text-3xl font-bold">Your references choose how to respond <InfoTip /></h2>
       <p className="mt-2 max-w-2xl font-medium text-teal-deep dark:text-[#BFE6EF]">{REFERENCE_EXPLAINER}</p>
-      <p className="mt-2 max-w-2xl text-muted">No account, no password, no chasing. Every path takes about 5 minutes and ends with explicit, scoped consent.</p>
+      <p className="mt-2 max-w-2xl text-muted">Respond from a secure link — no password, no chasing. Sign-in is only for managing a submission afterwards. Every path takes about 5 minutes and ends with explicit, scoped consent.</p>
       <div className="mt-6"><RefereeChoices /></div>
     </section>
 
     <section id="for-employers" className="mt-16 scroll-mt-8 rounded-xl2 bg-teal-deep p-6 text-white sm:p-10" aria-label="For employers">
       <h2 className="text-3xl font-bold">For employers: stop chasing references</h2>
-      <p className="mt-3 max-w-2xl text-[#BFE6EF]">Send one request link. See invited, opened, completed, and unreachable status live. Receive a consented, expiring packet with a call guide — no accounts for your references, no spreadsheet archaeology.</p>
+      <p className="mt-3 max-w-2xl text-[#BFE6EF]">Send one request link. See invited, opened, completed, and unreachable status live. Receive a consented, expiring packet with a call guide — references respond from a secure link, no spreadsheet archaeology.</p>
       <Link href="/employer/new" className="btn mt-6 !bg-mint !text-teal-deep">Ask a candidate for references</Link>
     </section>
 
     <section id="faq" className="mx-auto mt-16 max-w-3xl scroll-mt-8" aria-label="FAQ">
       <h2 className="text-3xl font-bold">Questions, answered</h2>
-      <p className="mt-2 text-muted">The short version: consent first, no accounts for your references, free while in beta.</p>
+      <p className="mt-2 text-muted">The short version: consent first, references respond from a secure link, free while in beta.</p>
       <div className="mt-6"><Faq limit={4} /></div>
       <p className="mt-6"><Link className="btn-secondary" href="/faq">See all questions →</Link></p>
       <p className="mt-6 text-muted">Still curious? <Link className="inline-flex min-h-[44px] items-center font-semibold text-teal underline" href="/contact">Contact us</Link> — we read everything.</p>
