@@ -1,0 +1,67 @@
+name: macOS app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "macos/**"
+      - ".github/workflows/macos.yml"
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - "macos/**"
+      - ".github/workflows/macos.yml"
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish a GitHub release with DMG + uninstaller"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    env:
+      REFREADY_VERSION: "1.0.0"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build RefReady.app
+        run: bash macos/build.sh
+      - name: Package DMG installer + uninstaller
+        run: bash macos/packaging/make-dmg.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RefReady-macOS
+          path: macos/dist/*
+          if-no-files-found: error
+      - name: Publish release
+        if: >-
+          github.event_name == 'workflow_dispatch' && inputs.release ||
+          (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="macos-v${REFREADY_VERSION}"
+          NOTES=$(cat <<'EOF'
+          RefReady for macOS — a lightweight wrapper for https://refready.starterdev.com with persistent login.
+
+          **Install:** download the DMG, drag RefReady to Applications.
+          First launch: right-click RefReady → Open (unsigned beta build, no Apple Developer account yet).
+
+          **Uninstall:** run "Uninstall RefReady.command" (in the DMG or the uninstaller zip). It removes the app and local data; your account and packets stay online.
+
+          Free while in beta · Not a background check · Built by StarterDev
+          EOF
+          )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" macos/dist/* --clobber
+          else
+            gh release create "$TAG" macos/dist/* \
+              --title "RefReady for macOS v${REFREADY_VERSION}" \
+              --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
+          gh release view "$TAG" --json url,assets \
+            --jq '.url, (.assets[] | .name + " " + (.size|tostring))'
