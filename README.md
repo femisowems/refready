@@ -16,6 +16,7 @@
 **Live: [refready.starterdev.com](https://refready.starterdev.com)** · Free while in beta — no card required.
 
 <a href="https://refready.starterdev.com"><img src="docs/refready-walkthrough-short.gif" alt="RefReady walkthrough: build a reference packet with a backup, references choose how to respond confidentially, and the employer gets an expiring packet" width="640"></a>
+
 </div>
 
 ---
@@ -53,6 +54,20 @@ Reference checks fail in boring, preventable ways, usually at offer stage under 
 4. **Employer** receives one expiring packet link with who to call, what's confirmed, and a call guide. The candidate can revoke it anytime.
 
 Private feedback from a previous employer never enters a packet unless they explicitly opt in, and reusing a bench always re-asks consent for the new employer — never silently re-shared.
+
+## Install on macOS
+
+Prefer a Mac app? RefReady for macOS is a lightweight wrapper around the live site, with persistent login — your account and packets stay online either way.
+
+![Installing RefReady on macOS: open the DMG, drag RefReady to Applications, then right-click and choose Open on first launch](docs/refready-install.gif)
+
+*Installer preview illustration.*
+
+1. Download **[RefReady-1.0.0.dmg](https://github.com/femisowems/refready/releases/download/macos-v1.0.0/RefReady-1.0.0.dmg)** and open it.
+2. Drag **RefReady** to **Applications**.
+3. First launch: **right-click RefReady → Open** (unsigned beta build — no Apple Developer account yet; macOS remembers after once).
+
+**Uninstall:** run **Uninstall RefReady.command** (included in the DMG, or download the [uninstaller zip](https://github.com/femisowems/refready/releases/download/macos-v1.0.0/RefReady-Uninstaller.zip)). It asks first, then removes the app plus its local preferences, caches and saved login. Your online account and packets are not deleted. App zip also available: [RefReady-macOS.zip](https://github.com/femisowems/refready/releases/download/macos-v1.0.0/RefReady-macOS.zip). Source in [`macos/`](macos/).
 
 ## Quick start
 
